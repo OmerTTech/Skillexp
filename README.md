@@ -72,7 +72,7 @@ On Windows you can also double-click <code>Skillexp.cmd</code>. For development 
 
 ### <img src="docs/images/icons/growth.svg" height="24" alt=""> AI is optional
 
-Without a key you have five ready-made maps, topic lists from your files, and skills you add by hand. With your own free key AI draws maps, adds branches, writes tasks and translates.
+Without a key you have five ready-made maps, topic lists from your files, and skills you add by hand. Signed in on the site, or with your own free key on your computer, AI draws maps, adds branches, writes tasks and translates.
 
 | Provider | Free key |
 |---|---|
@@ -190,7 +190,7 @@ Windows-da <code>Skillexp.cmd</code> faylına iki dəfə klikləmək də kifayə
 
 ### <img src="docs/images/icons/growth.svg" height="24" alt=""> Süni intellekt istəyə bağlıdır
 
-Açar olmadan beş hazır xəritə, fayllarından çıxan mövzu siyahıları və əl ilə əlavə etdiyin bacarıqlar var. Öz pulsuz açarınla süni intellekt xəritə çəkir, budaq əlavə edir, tapşırıq yazır və tərcümə edir.
+Açar olmadan beş hazır xəritə, fayllarından çıxan mövzu siyahıları və əl ilə əlavə etdiyin bacarıqlar var. Saytda daxil olanda, kompüterdə isə öz pulsuz açarınla süni intellekt xəritə çəkir, budaq əlavə edir, tapşırıq yazır və tərcümə edir.
 
 | Xidmət | Pulsuz açar |
 |---|---|
