@@ -36,11 +36,37 @@ Google Cloud gerekmez. İkisini birden de açabilirsin.
 Supabase'de **Authentication > URL Configuration**:
 
 - **Site URL**: `https://skillexp.netlify.app/`
-- **Redirect URLs**: `https://skillexp.netlify.app/` ve `http://localhost:4870/`. Sondaki `/` dahil tam aynı olmalı.
+- **Redirect URLs**: `https://skillexp.netlify.app/`, `https://omerttech.github.io/skillexp/` ve `http://localhost:4870/`. Sondaki `/` dahil tam aynı olmalı.
 
-## 4. E-posta girişini kapat
+## 4. E-posta ve şifre ile giriş
 
-**Authentication > Sign In / Providers > Email** kapalı olsun. Uygulama yalnızca Google (açarsan GitHub) girişini kullanır.
+**Authentication > Sign In / Providers** sayfasındaki listede **Email** satırını aç: **Enable email provider** ve **Enable magic links and email OTP** açık (ikincisi "Şifreni mi unuttun?" için), **Secure password change** ve **Require current password when updating** kapalı, **Minimum password length** `8`. Ötekilere dokunma.
+
+**Confirm email** o pencerede değil, aynı sayfanın üst kısmındaki **User Signups** bölümündedir. Davranışı o belirler:
+
+| Confirm email | Hesap açarken | Kaç kişi girebilir |
+|---|---|---|
+| **Kapalı** (başlangıç için) | E-posta gitmez, kişi hemen girer | Posta sınırı yok |
+| **Açık** (posta hesabı bağladıktan sonra) | Bir kez kod gider, sonraki girişlerde gitmez | Posta hesabının sınırı kadar yeni üye |
+
+Kapalıyken iki eksik vardır:
+
+- Kimse adresin sahibi olduğunu kanıtlamaz. Biri başkasının adresiyle hesap açabilir; adresin asıl sahibi sonra GitHub veya Google ile girerse Supabase ikisini aynı hesapta birleştirebilir ve şifreyi koyan kişi o hesaba girebilir.
+- "Şifreni mi unuttun?" yalnızca senin Supabase ekibindeki adreslere kod gönderir.
+
+Site büyümeden önce bir posta hesabı bağla ve **Confirm email** ayarını aç:
+
+1. Bu iş için **ayrı bir Gmail hesabı** aç. Gönderen adresi herkes görür.
+2. İki adımlı doğrulamayı aç, sonra https://myaccount.google.com/apppasswords adresinde bir uygulama şifresi üret.
+3. https://supabase.com/dashboard/project/_/auth/smtp sayfasında **custom SMTP** seçeneğini aç: Host `smtp.gmail.com`, Port `465`, Username tam Gmail adresi, Password uygulama şifresi, Sender email aynı adres, Sender name `Skillexp`. Bu şifreyi yalnızca Supabase'e yaz.
+4. https://supabase.com/dashboard/project/_/auth/templates sayfasında **Magic link or OTP** ve **Confirm sign up** şablonlarının ikisine de şunu koy (uygulama e-postadaki kodu ister):
+
+```html
+<h2>Skillexp</h2>
+<p>Kod / Code: <strong style="font-size:24px">{{ .Token }}</strong></p>
+```
+
+Kendi posta hesabını bağlayınca başlangıç sınırı saatte 30 e-postadır, **Authentication > Rate Limits** sayfasından yükseltilir. Kendi alan adın olunca Gmail yerine Resend veya Brevo gibi bir servis daha uygundur.
 
 ## 5. Adres ve anahtar
 

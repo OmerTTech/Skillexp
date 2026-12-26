@@ -1,6 +1,6 @@
 import { xpByDay } from '../domain/game.ts';
-import { nextSteps, remainingHours } from '../domain/progress.ts';
-import { ancestorsOf } from '../domain/tree.ts';
+import { comingUp, nextSteps, remainingHours } from '../domain/progress.ts';
+import { ancestorsOf, childrenOf } from '../domain/tree.ts';
 import type { SkillMap } from '../domain/types.ts';
 import { dayText, hoursText, percent, useT } from '../i18n/index.ts';
 import { href } from '../lib/route.ts';
@@ -17,6 +17,8 @@ export function Today({ map }: { map: SkillMap }) {
   const ev = useEval(map);
   const events = useStore((s) => s.events);
   const steps = nextSteps(map, ev, 4);
+  // A young map has few open steps: show what they lead to, so the page is never half empty.
+  const later = steps.length < 4 ? comingUp(map, ev, Math.max(3, 5 - steps.length)) : [], branches = childrenOf(map, map.rootId);
   const week = xpByDay(events, 7), top = Math.max(1, ...week.map((d) => d.xp)), weekXp = week.reduce((s, d) => s + d.xp, 0);
   const pct = ev.nodes.get(map.rootId)!.pct, where = map.rootId;
   return (
@@ -34,6 +36,19 @@ export function Today({ map }: { map: SkillMap }) {
               <span className="hidden shrink-0 font-bold text-muted sm:block">{hoursText(t, n.hours)}</span></a></li>;
           })}
         </ul>
+        {later.length > 0 && <><h2 className="mb-3 mt-9 text-2xl">{t('todayLater')}</h2>
+          <ol className="flex flex-col">{later.map((n) => <li key={n.id}><a href={href('map', map.id, n.parentId === map.rootId || !n.parentId ? undefined : n.parentId)} data-hue={hueOf(map, where, n.id)} className="flex items-center gap-4 rounded-2xl px-3 py-2.5 hover:bg-raise">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full border-[3px] border-(--deep) text-(--hue)"><Icon name="lock" size={18} /></span>
+            <span className="min-w-0 flex-1"><strong className="block leading-snug">{name(n.title)}</strong><span className="block truncate text-sm text-muted">{ancestorsOf(map, n.id).slice(1).map((a) => name(a.title)).join(' › ')}</span></span>
+            <span className="sr-only">{t('st_locked')}</span><span className="hidden shrink-0 text-sm font-bold text-muted sm:block">{hoursText(t, n.hours)}</span></a></li>)}</ol></>}
+        {branches.length > 1 && <><h2 className="mb-3 mt-9 text-2xl">{t('todayBranches')}</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">{branches.map((n) => {
+            const e = ev.nodes.get(n.id)!;
+            return <li key={n.id}><a href={href('map', map.id, n.id)} data-hue={hueOf(map, where, n.id)} className="flex h-full flex-col justify-between gap-3 rounded-2xl bg-raise p-4 shadow-[inset_0_-4px_var(--high)] transition hover:bg-high">
+              <span className="flex items-start gap-3"><i aria-hidden className="mt-1.5 size-3 shrink-0 rounded-full bg-(--hue)" /><strong className="min-w-0 flex-1 leading-snug">{name(n.title)}</strong>
+                {e.status === 'locked' ? <span role="img" aria-label={t('st_locked')} className="text-muted"><Icon name="lock" size={18} /></span> : <span className="font-extrabold tabular-nums">{percent(lang, e.pct)}</span>}</span>
+              <span className="meter block !h-2" aria-hidden><i style={{ width: `${e.pct}%`, background: 'var(--hue)' }} /></span></a></li>;
+          })}</ul></>}
       </section>
       <aside className="flex flex-col gap-9 lg:pt-3">
         <StreakCard />

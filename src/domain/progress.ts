@@ -161,6 +161,20 @@ export function nextSteps(map: SkillMap, ev: MapEval, limit = 3): SkillNode[] {
   return out.sort((a, b) => a.rank - b.rank || a.seq - b.seq).slice(0, limit).map((x) => x.n);
 }
 
+/** What opens after the steps of today: locked skills in the order they will be reached. */
+export function comingUp(map: SkillMap, ev: MapEval, limit = 3): SkillNode[] {
+  const index = childIndex(map), out: { n: SkillNode; seq: number }[] = [];
+  let seq = 0;
+  const walk = (n: SkillNode) => {
+    const kids = index.get(n.id);
+    seq++;
+    if (!kids && n.id !== map.rootId && n.tier !== 'optional' && ev.nodes.get(n.id)!.status === 'locked') out.push({ n, seq });
+    kids?.forEach(walk);
+  };
+  walk(map.nodes[map.rootId]!);
+  return out.sort((a, b) => a.n.level - b.n.level || a.seq - b.seq).slice(0, limit).map((x) => x.n);
+}
+
 /** Days until the target day and the weekly hours it takes to get there. Undefined without a date. */
 export function towards(due: string | undefined, [lo, hi]: [number, number], now = new Date()): { days: number; hours: [number, number] } | undefined {
   const [y, m, d] = (due ?? '').split('-').map(Number);

@@ -7,7 +7,7 @@ import { badges, completionXp, levelOf, levelStart, totalXp, xpByDay } from '../
 import { bounds, layout, PATTERNS, type LNode } from '../src/domain/layout.ts';
 import { parseOutline } from '../src/domain/outline.ts';
 import { buildPath, learningOrder } from '../src/domain/path.ts';
-import { towards, confidenceOf, crownsOf, emptyProgress, evaluate, nextSteps, remainingHours } from '../src/domain/progress.ts';
+import { comingUp, towards, confidenceOf, crownsOf, emptyProgress, evaluate, nextSteps, remainingHours } from '../src/domain/progress.ts';
 import { ancestorsOf, childrenOf, createMap, createsCycle, descendantsOf, graft, LEVEL_SETS, normalize, parseLevels, prune, tx, type Proposal } from '../src/domain/tree.ts';
 import type { MapProgress, NodeProgress, SkillMap } from '../src/domain/types.ts';
 
@@ -323,5 +323,14 @@ describe('answers from a chat assistant', () => {
     expect(list[0]!.children![0]).toMatchObject({ title: 'Sınav soruları; test', level: 2 });
     const map = createMap({ title: 'T', levels: ['A', 'B'], lang: 'tr', source: 'user' }, list);
     expect(Object.values(map.nodes).every((n) => n.level < 2)).toBe(true);
+  });
+});
+
+describe('what opens next', () => {
+  it('lists locked skills only, easier levels first, and none that are already open today', () => {
+    const m = fromLibrary('frontend', 'en'), ev = evaluate(m, {}), later = comingUp(m, ev, 6), today = new Set(nextSteps(m, ev, 50).map((n) => n.id));
+    expect(later).toHaveLength(6);
+    for (const n of later) { expect(ev.nodes.get(n.id)!.status).toBe('locked'); expect(today.has(n.id)).toBe(false); }
+    expect(later.map((n) => n.level)).toEqual(later.map((n) => n.level).sort((a, b) => a - b));
   });
 });

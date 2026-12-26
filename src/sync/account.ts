@@ -152,11 +152,49 @@ export async function startAccounts() {
   } catch { set({ state: 'out', refused: !!code }); }
 }
 
-export async function services(): Promise<LoginService[]> {
+export async function services(): Promise<(LoginService | 'email')[]> {
   const res = await fetch(`${BASE}/auth/v1/settings`, { headers: { apikey: KEY! }, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(String(res.status));
   const { external } = await res.json() as { external?: Record<string, boolean> };
-  return (['google', 'github'] as const).filter((s) => external?.[s]);
+  return (['google', 'github', 'email'] as const).filter((s) => external?.[s]);
+}
+/** What went wrong, as the last part of a text key. */
+export type LoginProblem = 'bad' | 'taken' | 'weak' | 'wait' | 'refused' | 'failed' | 'wrong';
+const problemOf = (e: { status?: number | undefined; code?: string | undefined }): LoginProblem => e.status === 429 ? 'wait'
+  : e.code === 'invalid_credentials' ? 'bad' : e.code === 'user_already_exists' || e.code === 'email_exists' ? 'taken' : e.code === 'weak_password' ? 'weak'
+  // Supabase writes only to the owner's own team until the owner connects a mail service.
+  : e.code === 'email_address_not_authorized' || e.code === 'email_address_invalid' ? 'refused' : 'failed';
+/** Signs in, or opens an account. "confirm" means the address has to be confirmed first with a code from an email, if the owner asks for that. */
+export async function withPassword(email: string, password: string, fresh: boolean): Promise<LoginProblem | 'confirm' | 'done'> {
+  await flushNow();
+  const a = await auth(), emailRedirectTo = location.origin + location.pathname;
+  if (!fresh) {
+    const { error } = await a.signInWithPassword({ email, password });
+    if (error?.code !== 'email_not_confirmed') return error ? problemOf(error) : 'done';
+    const again = await a.resend({ type: 'signup', email, options: { emailRedirectTo } });
+    return again.error ? problemOf(again.error) : 'confirm';
+  }
+  const { data, error } = await a.signUp({ email, password, options: { emailRedirectTo } });
+  if (error) return problemOf(error);
+  if (data.session) return 'done';
+  // With confirmation on, Supabase answers for a known address with a made-up person who has no identities.
+  return data.user?.identities?.length === 0 ? 'taken' : 'confirm';
+}
+/** For a forgotten password: a code by email. Does not tell whether the address has an account. */
+export async function sendCode(email: string): Promise<LoginProblem | 'sent'> {
+  const { error } = await (await auth()).signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+  return !error || error.code === 'otp_disabled' || error.code === 'user_not_found' ? 'sent' : problemOf(error);
+}
+/** Signs in with the code from the email and, for a forgotten password, sets the new one. */
+export async function enterCode(email: string, token: string, password?: string): Promise<LoginProblem | 'done'> {
+  const a = await auth(), { error } = await a.verifyOtp({ email, token, type: 'email' });
+  if (error) return error.status === 403 || error.status === 400 ? 'wrong' : problemOf(error);
+  if (password) await a.updateUser({ password });
+  return 'done';
+}
+export async function setPassword(password: string): Promise<LoginProblem | 'done'> {
+  const { error } = await (await auth()).updateUser({ password });
+  return !error || error.code === 'same_password' ? 'done' : problemOf(error);
 }
 export async function signIn(provider: LoginService) {
   await flushNow();

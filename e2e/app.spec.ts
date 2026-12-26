@@ -315,7 +315,7 @@ test('accounts: progress follows the person to another device, and never mixes w
 
   // Signing out empties the device but not the account; the next person starts with nothing.
   await second.goto(`${site}/#/settings`);
-  await second.getByRole('button', { name: 'Sign out' }).click();
+  await second.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
   await expect(second.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await signIn(second, other);
   await second.goto(`${site}/#/maps`);
@@ -352,7 +352,7 @@ test('accounts: what the cloud does not have yet waits for its owner when somebo
   await page.reload();
   await signIn(page, other);
   expect(await mapsHere(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
   await signIn(page, me);
   await expect.poll(() => mapsHere(page)).toHaveLength(2);
 
@@ -361,12 +361,66 @@ test('accounts: what the cloud does not have yet waits for its owner when somebo
   await add('English');
   await expect.poll(() => mapsHere(page)).toHaveLength(3);
   await page.goto(`${site}/#/settings`);
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
   await expect.poll(() => mapsHere(page)).toEqual([]);
   await back();
   await signIn(page, me);
   await expect.poll(() => mapsHere(page)).toHaveLength(3);
+});
+
+test('email and password: open an account, sign out from the menu, wrong password, forgotten password @phone', async ({ page, isMobile }, info) => {
+  const me = `mail${info.project.name}${info.retry}${Date.now().toString(36)}`.toLowerCase().replace(/\W/g, ''), mail = `${me}@example.test`;
+  const door = page.getByRole('dialog'), open = () => page.locator('button:visible', { hasText: 'Sign in' }).first().click();
+  const go = (name: string) => door.locator('form').getByRole('button', { name, exact: true }).click(), field = (name: string) => door.getByLabel(name, { exact: true });
+  const leave = async () => {
+    if (isMobile) await page.getByRole('button', { name: 'More' }).click();
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    const ask = page.getByRole('dialog', { name: 'Sign out?' });
+    await expect(ask).toContainText(mail);
+    await ask.getByRole('button', { name: 'Sign out' }).click();
+    await expect(ask).toBeHidden();
+  };
+  await start(page, site);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await expect(page.locator('[data-id]').first()).toBeVisible();
+  // GitHub and Google lead to the same service; the stand-in shows its own form for both.
+  await open(); await door.getByRole('button', { name: 'Sign in with GitHub' }).click();
+  await expect(page.getByLabel('Name')).toBeVisible();
+  expect(page.url()).toContain('provider=github');
+  await page.goto(site);
+  await open(); await go('No account? Create one');
+  await field('Email').fill(mail); await field('Password').fill('short'); await go('Create account');
+  await expect(door).toBeVisible();
+  await field('Password').fill('first password');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/in-${info.project.name}.png` });
+  await go('Create account');
+  await expect(door).toBeHidden();
+  await page.goto(`${site}/#/settings`);
+  await expect(page.getByText('Everything is saved in your account')).toBeVisible();
+  await page.goto(`${site}/#/maps`);
+  await leave();
+  await expect.poll(() => mapsHere(page)).toHaveLength(0);
+
+  await open(); await go('No account? Create one');
+  await field('Email').fill(mail); await field('Password').fill('another one'); await go('Create account');
+  await expect(door.getByRole('alert')).toContainText('already an account');
+  await go('Have an account? Sign in');
+  await field('Password').fill('wrong password'); await go('Sign in');
+  await expect(door.getByRole('alert')).toContainText('password is wrong');
+  await go('Forgot your password?');
+  await field('Email').fill('stranger@example.test'); await go('Send a code');
+  await expect(door.getByRole('alert')).toContainText('could not send');
+  await field('Email').fill(mail); await go('Send a code');
+  await field('Code from the email').fill('000000'); await field('New password').fill('second password'); await go('Sign in');
+  await expect(door.getByRole('alert')).toContainText('wrong or has expired');
+  await field('Code from the email').fill('123 456'); await go('Sign in');
+  await expect(door).toBeHidden();
+  await expect.poll(() => mapsHere(page)).not.toHaveLength(0);
+  await leave();
+  await open(); await field('Email').fill(mail); await field('Password').fill('second password'); await go('Sign in');
+  await expect(door).toBeHidden();
+  await expect.poll(() => mapsHere(page)).not.toHaveLength(0);
 });
 
 test('friends: request, shared streak, profile, and a map that is sent and accepted @phone', async ({ browser }, info) => {

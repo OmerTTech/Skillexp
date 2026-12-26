@@ -9,6 +9,7 @@ await db.exec(`create role anon; create role authenticated; create schema auth; 
   grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
 
+const passwords = new Map<string, string>();
 const codes = new Map<string, { id: string; name: string; challenge: string }>();
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
 const sessionOf = (id: string, name: string) => {
@@ -30,7 +31,7 @@ createServer((req, res) => {
     try {
       if (req.method === 'OPTIONS') return send(204);
       const body = raw ? JSON.parse(raw) as Record<string, unknown> : {};
-      if (url.pathname === '/auth/v1/settings') return send(200, { external: { google: true, email: true, github: false } });
+      if (url.pathname === '/auth/v1/settings') return send(200, { external: { google: true, email: true, github: true } });
       if (url.pathname === '/auth/v1/authorize') {
         const name = q.get('name');
         if (!name) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(`<form>${[...q].map(([k, v]) => `<input type="hidden" name="${k}" value="${v.replace(/"/g, '&quot;')}">`).join('')}<label>Name <input name="name"></label><button>Continue</button></form>`); }
@@ -38,6 +39,28 @@ createServer((req, res) => {
         codes.set(code, { id: user!.id, name, challenge: q.get('code_challenge')! });
         const back = new URL(q.get('redirect_to')!); back.searchParams.set('code', code);
         res.writeHead(302, { location: back.href }); return res.end();
+      }
+      const mail = String(body.email ?? ''), person = mail.split('@')[0]!;
+      const known = async (name: string) => (await db.query<{ id: string }>('select id from auth.users where name = $1', [name])).rows[0]?.id;
+      if (url.pathname === '/auth/v1/signup') {
+        if (await known(person)) return send(422, { error_code: 'user_already_exists', msg: 'User already registered' });
+        const id = randomUUID(); await db.query('insert into auth.users values ($1, $2)', [id, person]); passwords.set(person, String(body.password));
+        return send(200, sessionOf(id, person));
+      }
+      if (url.pathname === '/auth/v1/token' && q.get('grant_type') === 'password') {
+        const id = await known(person);
+        return id && passwords.get(person) === body.password ? send(200, sessionOf(id, person)) : send(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+      }
+      // The letter always holds 123456.
+      if (url.pathname === '/auth/v1/otp') return mail.startsWith('stranger') ? send(400, { error_code: 'email_address_not_authorized', msg: 'not authorized' }) : send(200, {});
+      if (url.pathname === '/auth/v1/verify') {
+        const id = await known(person);
+        return id && body.token === '123456' && body.type === 'email' ? send(200, sessionOf(id, person)) : send(403, { error_code: 'otp_expired', msg: 'wrong code' });
+      }
+      if (url.pathname === '/auth/v1/user' && req.method === 'PUT') {
+        const id = (JSON.parse(Buffer.from(req.headers.authorization!.split('.')[1]!, 'base64url').toString()) as { sub: string }).sub;
+        const { rows: [user] } = await db.query<{ name: string }>('select name from auth.users where id = $1', [id]);
+        passwords.set(user!.name, String(body.password)); return send(200, sessionOf(id, user!.name).user);
       }
       if (url.pathname === '/auth/v1/token') {
         if (q.get('grant_type') === 'refresh_token') { const [id, name] = String(body.refresh_token).split('|'); return send(200, sessionOf(id!, name!)); }
