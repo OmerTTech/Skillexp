@@ -13,7 +13,7 @@
 
 Name a subject or upload your course file. Skillexp draws a map whose branches unfold as you zoom in, shows what to do next and remembers what you have learned. It sends you out to study by yourself; it does not teach lessons.
 
-<p align="center"><a href="https://omerttech.github.io/skillexp/"><b>Open the app: omerttech.github.io/skillexp</b></a></p>
+<p align="center"><a href="https://skillexp.netlify.app/"><b>Open the app: skillexp.netlify.app</b></a></p>
 
 <p align="center"><img src="docs/images/en/map.png" width="92%" alt="The map: what is done, what is next, what is still locked"><br><sub>The map: what is done, what is next, what is still locked</sub></p>
 
@@ -91,7 +91,7 @@ Everything works without an account and stays in your browser. Signing in, the s
 flowchart LR
   you(["You"]) --> app["<b>Skillexp</b><br/>Browser"]
   app <--> store[("Maps, progress, streak<br/>Works offline")]
-  app -. "optional" .-> ai["AI provider<br/>with your own key"]
+  app -. "optional" .-> ai["AI provider<br/>on the site: just sign in"]
   app -. "optional" .-> cloud[("Supabase<br/>account, sync, friends")]
   classDef a fill:#8fa2ff,stroke:#5e6cb8,color:#10142a
   classDef b fill:#3fc78f,stroke:#28855e,color:#10142a
@@ -131,7 +131,7 @@ Not there yet: reading scanned (photographed) PDFs and importing a CV or LinkedI
 
 Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqları açılan bir xəritə çəkir, növbəti addımı göstərir və öyrəndiklərini yadda saxlayır. O səni müstəqil öyrənməyə yönəldir, özü dərs keçmir.
 
-<p align="center"><a href="https://omerttech.github.io/skillexp/"><b>Tətbiqi aç: omerttech.github.io/skillexp</b></a></p>
+<p align="center"><a href="https://skillexp.netlify.app/"><b>Tətbiqi aç: skillexp.netlify.app</b></a></p>
 
 <p align="center"><img src="docs/images/az/map.png" width="92%" alt="Xəritə: bitənlər, növbəti addım və hələ kilidli olanlar"><br><sub>Xəritə: bitənlər, növbəti addım və hələ kilidli olanlar</sub></p>
 
@@ -209,7 +209,7 @@ Hər şey hesabsız işləyir və brauzerində qalır. Hesaba daxil olmaq, xəri
 flowchart LR
   you(["Sən"]) --> app["<b>Skillexp</b><br/>Brauzer"]
   app <--> store[("Xəritələr, irəliləyiş, seri<br/>İnternetsiz də işləyir")]
-  app -. "istəyə bağlı" .-> ai["Süni intellekt<br/>öz açarınla"]
+  app -. "istəyə bağlı" .-> ai["Süni intellekt<br/>saytda: sadəcə daxil ol"]
   app -. "istəyə bağlı" .-> cloud[("Supabase<br/>hesab, sinxronlaşma, dostlar")]
   classDef a fill:#8fa2ff,stroke:#5e6cb8,color:#10142a
   classDef b fill:#3fc78f,stroke:#28855e,color:#10142a
@@ -249,7 +249,7 @@ Hələ yoxdur: skan edilmiş (şəkil kimi) PDF-lərin oxunması və CV və ya L
 
 Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açılan bir harita çizer, sırada ne olduğunu gösterir ve öğrendiklerini hatırlar. Seni kendi başına çalışmaya yönlendirir, ders anlatmaz.
 
-<p align="center"><a href="https://omerttech.github.io/skillexp/"><b>Uygulamayı aç: omerttech.github.io/skillexp</b></a></p>
+<p align="center"><a href="https://skillexp.netlify.app/"><b>Uygulamayı aç: skillexp.netlify.app</b></a></p>
 
 <p align="center"><img src="docs/images/tr/map.png" width="92%" alt="Harita: bitenler, sıradaki adım ve hâlâ kilitli olanlar"><br><sub>Harita: bitenler, sıradaki adım ve hâlâ kilitli olanlar</sub></p>
 
@@ -308,7 +308,7 @@ Windows'ta <code>Skillexp.cmd</code> dosyasına çift tıklaman da yeter. Geliş
 
 ### <img src="docs/images/icons/growth.svg" height="24" alt=""> AI isteğe bağlı
 
-Anahtar olmadan beş hazır harita, dosyalarından çıkan konu listeleri ve elle eklediğin beceriler var. Kendi ücretsiz anahtarınla AI harita çizer, dal ekler, görev yazar ve çeviri yapar.
+Anahtar olmadan beş hazır harita, dosyalarından çıkan konu listeleri ve elle eklediğin beceriler var. Sitede giriş yapınca, bilgisayarda kendi ücretsiz anahtarınla AI harita çizer, dal ekler, görev yazar ve çeviri yapar.
 
 | Hizmet | Ücretsiz anahtar |
 |---|---|
@@ -327,7 +327,7 @@ Her şey hesapsız çalışır ve tarayıcında kalır. Giriş yapmak, haritalar
 flowchart LR
   you(["Sen"]) --> app["<b>Skillexp</b><br/>Tarayıcı"]
   app <--> store[("Haritalar, ilerleme, seri<br/>İnternetsiz de çalışır")]
-  app -. "isteğe bağlı" .-> ai["AI hizmeti<br/>kendi anahtarınla"]
+  app -. "isteğe bağlı" .-> ai["AI hizmeti<br/>sitede: giriş yapman yeter"]
   app -. "isteğe bağlı" .-> cloud[("Supabase<br/>hesap, eşitleme, arkadaşlar")]
   classDef a fill:#8fa2ff,stroke:#5e6cb8,color:#10142a
   classDef b fill:#3fc78f,stroke:#28855e,color:#10142a

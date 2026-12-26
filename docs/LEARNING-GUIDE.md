@@ -4,7 +4,7 @@
 
 Konuyu yaz. İstersen hedefini ve bildiklerini de ekle; AI açıksa harita bunlara göre çıkar. Ders programın varsa PDF ya da DOCX dosyalarını seç. Birden fazla dosya seçersen AI'sız modda her dosya ayrı bir ana dal olur.
 
-Sitede AI'ı açmak için Ayarlar > AI bölümüne kendi ücretsiz anahtarını bir kez ekle. Anahtarın yoksa şöyle yap: konuyu yaz, "İstemi kopyala"ya bas, metni ChatGPT, Gemini ya da Claude'a yapıştır, gelen cevabı "Konu listesi" alanına koy. Ders dosyanı da o sohbete ekleyebilirsin.
+Sitede AI'ı kullanmak için giriş yapman yeter, anahtar gerekmez. Günlük hakkın biterse veya giriş yapmak istemezsen şöyle yap: konuyu yaz, "İstemi kopyala"ya bas, metni ChatGPT, Gemini ya da Claude'a yapıştır, gelen cevabı "Konu listesi" alanına koy. Ders dosyanı da o sohbete ekleyebilirsin.
 
 AI kapalıyken dosyadaki numaralı başlıklar, hafta listeleri ve maddeler okunur. Taranmış (fotoğraf gibi) PDF'ler okunamaz; konuları elle yaz.
 
@@ -50,7 +50,7 @@ Gelişim sayfasındaki "Hedef planı"na sınav tarihini yaz. Kalan gün ve hafta
 
 ## Telefonda kullan
 
-1. Telefonda https://omerttech.github.io/skillexp/ adresini aç.
+1. Telefonda https://skillexp.netlify.app/ adresini aç.
 2. Android'de tarayıcı menüsünden "Ana ekrana ekle"ye, iPhone'da Safari'de Paylaş düğmesinden "Ana Ekrana Ekle"ye dokun.
 3. Bir kez açtıktan sonra internetsiz de çalışır.
 
