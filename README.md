@@ -36,14 +36,33 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
   </tr>
   <tr>
     <td width="33%" valign="top"><img src="docs/images/icons/growth.svg" width="44" alt=""><br><b>Growth</b><br>Skill wheel, XP, levels, crowns, badges and a plan for your exam date.</td>
-    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>Three languages</b><br>Azerbaijani, English and Turkish. AI can translate a map into the others.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>Any language</b><br>The site speaks Azerbaijani, English and Turkish. A map can be in any language you name.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Your course files</b><br>PDF, DOCX and TXT are read inside the browser.</td>
   </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT, no key</b><br>Copy the ready prompt, paste the answer back. Up to 1000 skills with goals and tasks.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Keyboard</b><br>Every button of the selected skill has a key.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Phone and offline</b><br>Install it like an app. After the first visit it also works without internet.</td>
+  </tr>
 </table>
+
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> Draw a map with ChatGPT
+
+<p align="center"><img src="docs/images/en/chatgpt.png" width="88%" alt="The three ChatGPT steps on the New map page"></p>
+
+1. Write your subject and choose a size: short, detailed or huge (up to 400–1000 skills).
+2. Press <b>Copy the prompt</b> and paste it into ChatGPT, Gemini or Claude. If the answer ends with CONTINUE, write “continue”.
+3. Paste the whole answer back. Levels, hours, order, goals and tasks all arrive on the map.
+
+The same works for one skill: select it and press <b>With ChatGPT</b> to give it new branches. No key, and none of the site’s AI limit is used.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> A closer look
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/images/en/today.png" alt="Today"><br><sub>Today</sub></td>
+    <td width="50%"><img src="docs/images/en/skill.png" alt="A skill: its progress, goals and keys"><br><sub>A skill: its progress, goals and keys</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/images/en/friends.png" alt="Friends and the streak you share"><br><sub>Friends and the streak you share</sub></td>
     <td width="50%"><img src="docs/images/en/path.png" alt="The path"><br><sub>The path</sub></td>
@@ -57,6 +76,20 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
 <p align="center"><b>On a phone</b><br><br><img src="docs/images/en/phone-today.png" width="30%" alt="On a phone"> <img src="docs/images/en/phone-map.png" width="30%" alt="On a phone"> <img src="docs/images/en/phone-path.png" width="30%" alt="On a phone"></p>
 
 <sub>The people in the pictures are made up.</sub>
+
+### <img src="docs/images/icons/keys.svg" height="24" alt=""> Keys for the selected skill
+
+| Key | What it does |
+|---|---|
+| <kbd>M</kbd> | Bring to centre |
+| <kbd>C</kbd> | I finished this |
+| <kbd>K</kbd> | I already know this |
+| <kbd>E</kbd> | Practise |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Progress: not started, started, halfway, almost there |
+| <kbd>P</kbd> | Make a learning path |
+| <kbd>R</kbd> | I reviewed it |
+| <kbd>O</kbd> | Undo completion |
+| <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Move between skills |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Start on your computer
 
@@ -79,11 +112,11 @@ Without a key you have five ready-made maps, topic lists from your files, and sk
 | Google Gemini | https://aistudio.google.com/apikey |
 | Groq | https://console.groq.com/keys |
 
-On your computer, copy <code>.env.example</code> to <code>.env</code> and put the key there. On the website, add it once under Settings; it stays in your browser.
+On your computer, copy <code>.env.example</code> to <code>.env</code> and put the key there. On the website you need no key: sign in. Your own key can still be added under Settings, and it stays in your browser.
 
 ### <img src="docs/images/icons/friends.svg" height="24" alt=""> Accounts and friends
 
-Everything works without an account and stays in your browser. Signing in, the same maps on every device, and friends need a free Supabase project. Until one is connected, the site says so on those pages. Setup, in Turkish: [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
+Everything works without an account and stays in your browser. With an account you see the same maps on every device and learn together with friends: sign in with email and password or with GitHub. If you run your own copy, accounts need a free Supabase project. Setup, in Turkish: [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
 
 ### <img src="docs/images/icons/lock.svg" height="24" alt=""> Under the hood
 
@@ -154,14 +187,33 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
   </tr>
   <tr>
     <td width="33%" valign="top"><img src="docs/images/icons/growth.svg" width="44" alt=""><br><b>İnkişaf</b><br>Bacarıq çevrəsi, XP, səviyyələr, taclar, nişanlar və imtahan tarixinə görə plan.</td>
-    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>Üç dil</b><br>Azərbaycan, ingilis və türk dilləri. Süni intellekt xəritəni başqa dilə çevirə bilir.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>İstənilən dil</b><br>Sayt Azərbaycan, ingilis və türk dillərindədir. Xəritə isə yazdığın istənilən dildə ola bilər.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Dərs faylların</b><br>PDF, DOCX və TXT brauzerin daxilində oxunur.</td>
   </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT ilə, açarsız</b><br>Hazır sorğunu kopyala, cavabı geri yapışdır. Məqsədləri və tapşırıqları olan 1000-ə qədər bacarıq.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Klaviatura</b><br>Seçilmiş bacarığın hər düyməsinin öz tuşu var.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Telefon və oflayn</b><br>Tətbiq kimi quraşdır. İlk girişdən sonra internetsiz də işləyir.</td>
+  </tr>
 </table>
+
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> ChatGPT ilə xəritə çıxar
+
+<p align="center"><img src="docs/images/az/chatgpt.png" width="88%" alt="Yeni xəritə səhifəsində ChatGPT-nin üç addımı"></p>
+
+1. Mövzunu yaz və həcmini seç: qısa, ətraflı və ya nəhəng (400–1000 bacarığa qədər).
+2. <b>Sorğunu kopyala</b> düyməsini bas və sorğunu ChatGPT, Gemini və ya Claude-a yapışdır. Cavabın sonunda CONTINUE yazılıbsa, “continue” yaz.
+3. Cavabın hamısını geri yapışdır. Səviyyələr, saatlar, ardıcıllıq, məqsədlər və tapşırıqlar xəritəyə düşür.
+
+Bir bacarıq üçün də belədir: onu seç və <b>ChatGPT ilə</b> düyməsini bas, yeni budaqları olsun. Açar lazım deyil, saytın süni intellekt limitinə də toxunmur.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yaxından bax
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/images/az/today.png" alt="Bu gün"><br><sub>Bu gün</sub></td>
+    <td width="50%"><img src="docs/images/az/skill.png" alt="Bacarıq: irəliləyişi, məqsədləri və tuşları"><br><sub>Bacarıq: irəliləyişi, məqsədləri və tuşları</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/images/az/friends.png" alt="Dostlar və ortaq seri"><br><sub>Dostlar və ortaq seri</sub></td>
     <td width="50%"><img src="docs/images/az/path.png" alt="Yol"><br><sub>Yol</sub></td>
@@ -175,6 +227,20 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
 <p align="center"><b>Telefonda</b><br><br><img src="docs/images/az/phone-today.png" width="30%" alt="Telefonda"> <img src="docs/images/az/phone-map.png" width="30%" alt="Telefonda"> <img src="docs/images/az/phone-path.png" width="30%" alt="Telefonda"></p>
 
 <sub>Şəkillərdəki şəxslər uydurmadır.</sub>
+
+### <img src="docs/images/icons/keys.svg" height="24" alt=""> Seçilmiş bacarıq üçün tuşlar
+
+| Tuş | Nə edir |
+|---|---|
+| <kbd>M</kbd> | Mərkəzə gətir |
+| <kbd>C</kbd> | Tamamladım |
+| <kbd>K</kbd> | Artıq bilirəm |
+| <kbd>E</kbd> | Məşq et |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | İrəliləyiş: başlamamışam, başlamışam, yarısındayam, az qalıb |
+| <kbd>P</kbd> | Öyrənmə yolu yarat |
+| <kbd>R</kbd> | Təkrar etdim |
+| <kbd>O</kbd> | Tamamlamanı geri al |
+| <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Bacarıqlar arasında gəz |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Kompüterdə işə sal
 
@@ -197,11 +263,11 @@ Açar olmadan beş hazır xəritə, fayllarından çıxan mövzu siyahıları v�
 | Google Gemini | https://aistudio.google.com/apikey |
 | Groq | https://console.groq.com/keys |
 
-Kompüterdə <code>.env.example</code> faylını <code>.env</code> adı ilə kopyala və açarı ora yaz. Saytda isə açarı Parametrlər səhifəsində bir dəfə əlavə et; o, brauzerində qalır.
+Kompüterdə <code>.env.example</code> faylını <code>.env</code> adı ilə kopyala və açarı ora yaz. Saytda açar lazım deyil: hesabına daxil ol. İstəsən, öz açarını Parametrlər səhifəsində əlavə edə bilərsən; o, brauzerində qalır.
 
 ### <img src="docs/images/icons/friends.svg" height="24" alt=""> Hesab və dostlar
 
-Hər şey hesabsız işləyir və brauzerində qalır. Hesaba daxil olmaq, xəritələri bütün cihazlarda görmək və dostlar üçün pulsuz Supabase layihəsi lazımdır. Layihə qoşulana qədər sayt bunu həmin səhifələrdə bildirir. Quraşdırma (türkcə): [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
+Hər şey hesabsız işləyir və brauzerində qalır. Hesabla xəritələrini bütün cihazlarda görür, dostlarınla birlikdə öyrənirsən: e-poçt və şifrə ilə və ya GitHub ilə daxil ol. Öz nüsxəni qursan, hesablar üçün pulsuz Supabase layihəsi lazımdır. Quraşdırma (türkcə): [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
 
 ### <img src="docs/images/icons/lock.svg" height="24" alt=""> Daxili quruluş
 
@@ -272,14 +338,33 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
   </tr>
   <tr>
     <td width="33%" valign="top"><img src="docs/images/icons/growth.svg" width="44" alt=""><br><b>Gelişim</b><br>Beceri çemberi, XP, seviyeler, taçlar, rozetler ve sınav tarihine göre plan.</td>
-    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>Üç dil</b><br>Azerbaycanca, İngilizce ve Türkçe. AI haritayı öteki dillere çevirebilir.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/languages.svg" width="44" alt=""><br><b>Her dil</b><br>Site Azerbaycanca, İngilizce ve Türkçe konuşur. Harita ise yazdığın herhangi bir dilde olabilir.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Ders dosyaların</b><br>PDF, DOCX ve TXT tarayıcının içinde okunur.</td>
   </tr>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT ile, anahtarsız</b><br>Hazır istemi kopyala, cevabı geri yapıştır. Hedefleri ve görevleriyle 1000 beceriye kadar.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Klavye</b><br>Seçili becerinin her düğmesinin bir tuşu var.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Telefon ve çevrimdışı</b><br>Uygulama gibi kur. İlk girişten sonra internetsiz de çalışır.</td>
+  </tr>
 </table>
+
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> ChatGPT ile harita çıkar
+
+<p align="center"><img src="docs/images/tr/chatgpt.png" width="88%" alt="Yeni harita sayfasındaki üç ChatGPT adımı"></p>
+
+1. Konunu yaz ve boyutunu seç: kısa, ayrıntılı veya devasa (400–1000 beceriye kadar).
+2. <b>İstemi kopyala</b> düğmesine bas ve ChatGPT, Gemini veya Claude’a yapıştır. Cevabın sonunda CONTINUE yazıyorsa “continue” yaz.
+3. Cevabın tamamını geri yapıştır. Seviyeler, saatler, sıra, hedefler ve görevler haritaya gelir.
+
+Tek bir beceri için de böyledir: onu seç ve <b>ChatGPT ile</b> düğmesine bas, yeni dalları olsun. Anahtar gerekmez, sitenin AI limitine de dokunmaz.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yakından bak
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/images/tr/today.png" alt="Bugün"><br><sub>Bugün</sub></td>
+    <td width="50%"><img src="docs/images/tr/skill.png" alt="Bir beceri: ilerlemesi, hedefleri ve tuşları"><br><sub>Bir beceri: ilerlemesi, hedefleri ve tuşları</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/images/tr/friends.png" alt="Arkadaşlar ve ortak seri"><br><sub>Arkadaşlar ve ortak seri</sub></td>
     <td width="50%"><img src="docs/images/tr/path.png" alt="Yol"><br><sub>Yol</sub></td>
@@ -293,6 +378,20 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
 <p align="center"><b>Telefonda</b><br><br><img src="docs/images/tr/phone-today.png" width="30%" alt="Telefonda"> <img src="docs/images/tr/phone-map.png" width="30%" alt="Telefonda"> <img src="docs/images/tr/phone-path.png" width="30%" alt="Telefonda"></p>
 
 <sub>Görüntülerdeki kişiler uydurmadır.</sub>
+
+### <img src="docs/images/icons/keys.svg" height="24" alt=""> Seçili beceri için tuşlar
+
+| Tuş | Ne yapar |
+|---|---|
+| <kbd>M</kbd> | Merkeze al |
+| <kbd>C</kbd> | Tamamladım |
+| <kbd>K</kbd> | Zaten biliyorum |
+| <kbd>E</kbd> | Pratik yap |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | İlerleme: başlamadım, başladım, yarıladım, neredeyse |
+| <kbd>P</kbd> | Öğrenme yolu yap |
+| <kbd>R</kbd> | Tekrar ettim |
+| <kbd>O</kbd> | Tamamlamayı geri al |
+| <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Beceriler arasında gez |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Bilgisayarında başlat
 
@@ -315,11 +414,11 @@ Anahtar olmadan beş hazır harita, dosyalarından çıkan konu listeleri ve ell
 | Google Gemini | https://aistudio.google.com/apikey |
 | Groq | https://console.groq.com/keys |
 
-Bilgisayarında <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyala ve anahtarı oraya yaz. Sitede ise Ayarlar sayfasında bir kez ekle; tarayıcında kalır.
+Bilgisayarında <code>.env.example</code> dosyasını <code>.env</code> adıyla kopyala ve anahtarı oraya yaz. Sitede anahtar gerekmez: giriş yap. İstersen kendi anahtarını Ayarlar sayfasında ekleyebilirsin; tarayıcında kalır.
 
 ### <img src="docs/images/icons/friends.svg" height="24" alt=""> Hesap ve arkadaşlar
 
-Her şey hesapsız çalışır ve tarayıcında kalır. Giriş yapmak, haritaları her cihazda görmek ve arkadaşlar için ücretsiz bir Supabase projesi gerekir. Proje bağlanana kadar site bunu o sayfalarda söyler. Kurulum: [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
+Her şey hesapsız çalışır ve tarayıcında kalır. Hesapla haritalarını her cihazda görür, arkadaşlarınla birlikte öğrenirsin: e-posta ve şifreyle ya da GitHub ile giriş yap. Kendi kopyanı kurarsan hesaplar için ücretsiz bir Supabase projesi gerekir. Kurulum: [docs/HESAP-KURULUMU.md](docs/HESAP-KURULUMU.md).
 
 ### <img src="docs/images/icons/lock.svg" height="24" alt=""> İç yapısı
 

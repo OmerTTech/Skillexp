@@ -1,4 +1,6 @@
 export type Lang = 'az' | 'en' | 'tr';
+/** A map may also be written in any other language, kept as the name its owner typed, such as "Deutsch". */
+export type MapLang = Lang | (string & {});
 /** A plain text is in the language of its map. A record holds the languages that exist so far. */
 export type Text = string | Partial<Record<Lang, string>>;
 export type Tier = 'core' | 'recommended' | 'optional';
@@ -39,7 +41,7 @@ export interface SkillMap {
   rootId: string;
   nodes: Record<string, SkillNode>;
   source: Source;
-  lang: Lang;
+  lang: MapLang;
   /** The languages its owner wants it in. New skills are translated into all of them. */
   langs?: Lang[];
   /** Languages the owner does not want to be asked about. */

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { mapLangShape } from './text-shape.ts';
 
 /**
  * Model output is untrusted. What does not fit these shapes never reaches a map, but one bad entry or a few
@@ -51,7 +52,7 @@ export type StudyAnswer = z.infer<typeof studyAnswer>;
 export type TranslateAnswer = z.infer<typeof translateAnswer>;
 export type ReviewAnswer = z.infer<typeof reviewAnswer>;
 
-const lang = z.enum(['az', 'en', 'tr']);
+const lang = mapLangShape;
 const short = z.string().max(300);
 export const requests = {
   map: z.object({

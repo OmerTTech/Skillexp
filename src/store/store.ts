@@ -21,14 +21,17 @@ export interface Settings {
   practice: boolean;
   optional: boolean;
 }
-const DEFAULTS: Settings = { lang: 'az', theme: 'dark', pattern: 'radial', sound: true, volume: 0.25, soundStyle: 'glass', motion: 'system', practice: true, optional: false };
+const DEFAULTS: Settings = { lang: 'en', theme: 'dark', pattern: 'radial', sound: true, volume: 0.25, soundStyle: 'glass', motion: 'system', practice: true, optional: false };
 const SETTINGS_KEY = 'atlarea.settings';
+
+/** Nobody chose anything in this browser yet, so the first thing to ask is the language. */
+export const firstVisit = () => { try { return localStorage.getItem(SETTINGS_KEY) === null; } catch { return false; } };
 
 function readSettings(): Settings {
   try {
     const s = { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<Settings>) };
     if (!PATTERNS.includes(s.pattern)) s.pattern = 'radial';
-    if (!['az', 'en', 'tr'].includes(s.lang)) s.lang = 'az';
+    if (!['az', 'en', 'tr'].includes(s.lang)) s.lang = 'en';
     return s;
   } catch { return DEFAULTS; }
 }

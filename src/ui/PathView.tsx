@@ -7,7 +7,7 @@ import { go, href } from '../lib/route.ts';
 import { play } from '../lib/sound.ts';
 import { useStore } from '../store/store.ts';
 import { Dialog, Icon, Meter } from './bits.tsx';
-import { useAssist, useEval } from './hooks.ts';
+import { useAssist, useEval, usePanelKeys } from './hooks.ts';
 import { MapLanguage } from './MapLanguage.tsx';
 import { NodePanel } from './NodePanel.tsx';
 import { PracticeDialog } from './Practice.tsx';
@@ -22,6 +22,7 @@ export function PathView({ map, nodeId }: { map: SkillMap; nodeId?: string | und
   const centerId = nodeId && map.nodes[nodeId] ? nodeId : map.rootId;
   const { practice: withPractice, optional } = useStore((s) => s.settings);
   const set = useStore((s) => s.set), progress = useStore((s) => s.progress[map.id]), chests = useStore((s) => s.chests);
+  usePanelKeys();
   const [selected, setSelected] = useState<string>(), [practice, setPractice] = useState<SkillNode>(), [chest, setChest] = useState<{ section: Section; stop: Stop }>();
   const assist = useAssist(map);
   const sections = useMemo(() => buildPath(map, centerId, { practice: withPractice, optional, level: Math.max(ev.unlocked, map.nodes[centerId]!.level) }), [map, centerId, withPractice, optional, ev.unlocked]);

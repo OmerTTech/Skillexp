@@ -1,7 +1,8 @@
 import { tx } from './tree.ts';
-import type { Lang, SkillMap, SkillNode, Source, Text } from './types.ts';
+import type { Lang, MapLang, SkillMap, SkillNode, Source, Text } from './types.ts';
 
 export const ALL_LANGS: Lang[] = ['az', 'en', 'tr'];
+export const isSiteLang = (l: MapLang): l is Lang => (ALL_LANGS as string[]).includes(l);
 
 /** Changes every text of a map. Titles come first, so that a translation that stops halfway already helps. */
 function each(map: SkillMap, change: (t: Text) => Text): SkillMap {
@@ -32,6 +33,6 @@ export const withTexts = (map: SkillMap, lang: Lang, dict: ReadonlyMap<string, s
   return other ? { ...(typeof t === 'string' ? { [map.lang]: t } : t), [lang]: other } : t;
 });
 /** The language new skills are written in: the one on screen if this map has it, otherwise its own. */
-export const writeIn = (map: SkillMap, lang: Lang): Lang => (lang === map.lang || map.source === 'library' || map.langs?.includes(lang) || typeof map.title !== 'string' && map.title[lang] ? lang : map.lang);
+export const writeIn = (map: SkillMap, lang: Lang): MapLang => (lang === map.lang || map.source === 'library' || map.langs?.includes(lang) || typeof map.title !== 'string' && map.title[lang] ? lang : map.lang);
 /** Marks a text as being in another language than the map. */
-export const inLang = (map: SkillMap, lang: Lang, text: string): Text => (lang === map.lang ? text : { [lang]: text });
+export const inLang = (map: SkillMap, lang: MapLang, text: string): Text => (lang === map.lang ? text : { [lang]: text });

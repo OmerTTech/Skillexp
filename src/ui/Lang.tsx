@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../domain/types.ts';
 import { LANGS, useT } from '../i18n/index.ts';
-import { useStore } from '../store/store.ts';
-import { Icon } from './bits.tsx';
+import { firstVisit, useStore } from '../store/store.ts';
+import { Dialog, Icon } from './bits.tsx';
 
 /** Drawn, because Windows shows flag emoji as two letters. Always next to the name of the language, never alone in a choice. */
 export const Flag = ({ lang, size = 24 }: { lang: Lang; size?: number }) => (
@@ -12,6 +12,15 @@ export const Flag = ({ lang, size = 24 }: { lang: Lang; size?: number }) => (
       : <><path fill="#012169" d="M0 0h30v21H0z" /><path stroke="#fff" strokeWidth={4.2} d="M0 0l30 21M30 0L0 21" /><path stroke="#c8102e" strokeWidth={1.6} d="M0 0l30 21M30 0L0 21" /><path stroke="#fff" strokeWidth={7} d="M15 0v21M0 10.5h30" /><path stroke="#c8102e" strokeWidth={4} d="M15 0v21M0 10.5h30" /></>}
   </svg>
 );
+
+/** The first thing anybody sees: one tap chooses the language of the site. Closing it means English. */
+export function FirstLanguage() {
+  const { t } = useT(), [open, setOpen] = useState(firstVisit);
+  const choose = (lang: Lang) => { useStore.getState().set({ lang }); setOpen(false); };
+  return open && <Dialog title={t('chooseLang')} onClose={() => choose('en')}>
+    <div data-first-visit className="flex flex-col gap-3">{(['en', 'az', 'tr'] as const).map((l) => <button key={l} type="button" lang={l} data-lang={l} className={`key !justify-start !py-3.5 text-lg ${l === 'en' ? 'go' : ''}`} onClick={() => choose(l)}><Flag lang={l} size={32} />{LANGS[l]}</button>)}</div>
+    <p className="mt-4 text-sm text-muted">{t('chooseLangNote')}</p></Dialog>;
+}
 
 /** `up`: the list opens upwards, for the bottom of the side menu. */
 export function LangPicker({ up, compact }: { up?: boolean; compact?: boolean }) {

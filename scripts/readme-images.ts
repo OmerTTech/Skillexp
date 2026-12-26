@@ -29,7 +29,7 @@ const seed = (p: Page, how: { done: number; days: number[]; profile: object }) =
   await ask(kv('readwrite').put(how.profile, 'profile'));
   db.close();
 }, { how, DAY });
-const language = async (p: Page, lang: string) => { await p.locator('[data-testid=language]:visible').first().click(); await p.locator(`[data-lang=${lang}]:visible`).click(); };
+const language = async (p: Page, lang: string) => { const m = p.locator('[data-testid=language]:visible').first(); await m.waitFor(); if (!(await p.locator('[data-first-visit]').isVisible())) await m.click(); await p.locator(`[data-lang=${lang}]:visible`).click(); };
 const person = async (name: string, start: string, done: number, days: number[]) => {
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' })).newPage();
   p.setDefaultTimeout(20_000);
@@ -54,7 +54,10 @@ try {
     await seed(leyla, { done: 0, days: [], profile: { name: 'Leyla', bio: BIO[lang], links: { cv: 'https://example.com/cv', linkedin: 'https://example.com/in', portfolio: 'https://example.com' }, hide: [] } });
     await leyla.reload();
     const shot = async (page: string, name = page) => { await leyla.goto(`${site}/#/${page}`); await leyla.waitForTimeout(1100); await leyla.screenshot({ path: `docs/images/${lang}/${name}.png` }); };
-    for (const page of ['map', 'path', 'friends', 'profile', 'growth']) await shot(page);
+    for (const page of ['map', 'today', 'path', 'friends', 'profile', 'growth']) await shot(page);
+    // A skill with its panel open: goals, keys and branches.
+    await leyla.goto(`${site}/#/map`); await leyla.waitForTimeout(900); await leyla.getByRole('button', { name: /^CSS/ }).first().click(); await leyla.waitForTimeout(700); await leyla.screenshot({ path: `docs/images/${lang}/skill.png` });
+    await leyla.goto(`${site}/#/new`); await leyla.locator('form input').first().fill('Next.js'); await leyla.locator('form ol').evaluate((e) => { const card = e.parentElement!; card.scrollIntoView({ block: 'start' }); let p = card.parentElement; while (p && p.scrollTop === 0) p = p.parentElement; p?.scrollBy(0, -40); }); await leyla.waitForTimeout(500); await leyla.screenshot({ path: `docs/images/${lang}/chatgpt.png` });
     await leyla.setViewportSize({ width: 390, height: 800 });
     for (const page of ['today', 'map', 'path']) await shot(page, `phone-${page}`);
   }

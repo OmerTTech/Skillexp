@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { evaluate, type MapEval } from '../domain/progress.ts';
 import { inLang, writeIn } from '../domain/languages.ts';
 import { ancestorsOf, childrenOf, tx } from '../domain/tree.ts';
@@ -31,13 +32,16 @@ export function useAssist(map: SkillMap) {
   const path = (n: SkillNode) => [...ancestorsOf(map, n.id), n].map((x) => name(x.title)).slice(-40);
   /** Names from the other branches, nearest to the top first, so that the AI does not teach the same thing twice. */
   const elsewhere = (n: SkillNode) => { const near = new Set([n.id, n.parentId, ...ancestorsOf(map, n.id).map((x) => x.id)]); return Object.values(map.nodes).filter((x) => !near.has(x.id) && x.parentId !== n.id && x.parentId !== n.parentId).map((x) => [ancestorsOf(map, x.id).length, name(x.title)] as const).sort((a, b) => a[0] - b[0]).slice(0, 120).map((x) => x[1]); };
+  /** Everything somebody has to know to divide this skill well. */
+  const context = (n: SkillNode) => ({
+    lang, map: name(map.title), goal: map.goal ?? '', path: path(n), node: name(n.title), level: n.level, levels: map.levels.map((l) => tx(l, lang)),
+    siblings: n.parentId ? childrenOf(map, n.parentId).filter((s) => s.id !== n.id).map((s) => name(s.title)).slice(0, 60) : [], existing: childrenOf(map, n.id).map((s) => name(s.title)).slice(0, 60), elsewhere: elsewhere(n), deeper: !!n.leaf,
+  });
   return {
+    put, context,
     on: !!providers?.length, providers: providers ?? [], checking: providers === undefined, busy, problem, clear: () => setProblem(undefined),
     grow: (n: SkillNode) => run('grow', n, async () => {
-      const r = await ask('expand', {
-        lang, map: name(map.title), goal: map.goal ?? '', path: path(n), node: name(n.title), level: n.level, levels: map.levels.map((l) => tx(l, lang)),
-        siblings: n.parentId ? childrenOf(map, n.parentId).filter((s) => s.id !== n.id).map((s) => name(s.title)).slice(0, 60) : [], existing: childrenOf(map, n.id).map((s) => name(s.title)).slice(0, 60), elsewhere: elsewhere(n), deeper: !!n.leaf,
-      });
+      const r = await ask('expand', context(n));
       const added = useStore.getState().grow(map.id, n.id, r.nodes.map((x) => ({ ...x, title: put(x.title), ...(x.summary ? { summary: put(x.summary) } : {}) })), 'ai');
       if (!added) useStore.getState().patchNode(map.id, n.id, { leaf: true });
     }),
@@ -49,3 +53,22 @@ export function useAssist(map: SkillMap) {
   };
 }
 export type Assist = ReturnType<typeof useAssist>;
+
+/** The keys of the buttons in the skill panel. The panel itself says what is possible for the selected skill; a key only presses its button. `open` brings the panel back when it was closed. */
+export function usePanelKeys(open?: () => void) {
+  const show = useRef(open);
+  show.current = open;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('dialog[open]') || (e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]'))) return;
+      // On a keyboard with other letters, such as a Russian one, the place of the key counts.
+      const typed = e.key.toLowerCase(), k = /^[a-z0-9]$/.test(typed) ? typed : e.code.replace(/^(Key|Digit|Numpad)/, '').toLowerCase();
+      if (!/^[mpekorc1-4]$/.test(k)) return;
+      const button = () => document.querySelector<HTMLButtonElement>(`[data-panel] [data-key="${k}"]:not(:disabled)`);
+      if (!document.querySelector('[data-panel]') && show.current) flushSync(show.current);
+      button()?.click();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+}

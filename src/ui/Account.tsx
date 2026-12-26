@@ -46,27 +46,29 @@ export function Account() {
 }
 
 /** A password field whose content can be shown. */
-function Secret({ id, label, fresh, value, onChange }: { id: string; label: string; fresh: boolean; value: string; onChange(v: string): void }) {
+function Secret({ id, label, fresh, again, value, onChange }: { id: string; label: string; fresh: boolean; again?: boolean; value: string; onChange(v: string): void }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
     <div><label className="font-bold" htmlFor={id}>{label}</label>
       <div className="relative mt-1.5"><input id={id} type={open ? 'text' : 'password'} required minLength={fresh ? 8 : undefined} maxLength={72} autoComplete={fresh ? 'new-password' : 'current-password'} className="!pr-24" value={value} onChange={(e) => onChange(e.target.value)} />
         <button type="button" className="absolute inset-y-0 right-1 rounded-xl px-3 text-sm font-bold text-accent" aria-pressed={open} onClick={() => setOpen(!open)}>{t(open ? 'passHide' : 'passShow')}</button></div>
-      {fresh && <p className="mt-1 text-sm text-muted">{t('passHint')}</p>}</div>
+      {fresh && !again && <p className="mt-1 text-sm text-muted">{t('passHint')}</p>}</div>
   );
 }
 
 function EmailLogin({ first }: { first: boolean }) {
   const { t } = useT();
   const [step, setStep] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'renew'>('in');
-  const [email, setEmail] = useState(''), [password, setPass] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [problem, setProblem] = useState<LoginProblem>();
+  const [email, setEmail] = useState(''), [password, setPass] = useState(''), [again, setAgain] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [problem, setProblem] = useState<LoginProblem>();
   // The check is loaded only when somebody starts to fill in the form.
   const [awake, setAwake] = useState(false), [token, setToken] = useState<string>(), [tries, setTries] = useState(0);
-  const turn = (to: typeof step) => { setStep(to); setProblem(undefined); setCode(''); setPass(''); };
+  const turn = (to: typeof step) => { setStep(to); setProblem(undefined); setCode(''); setPass(''); setAgain(''); };
   const letter = step === 'confirm' || step === 'renew', address = email.trim();
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setBusy(true); setProblem(undefined);
+    e.preventDefault();
+    if (step === 'renew' && password !== again) { setProblem('differ'); return; }
+    setBusy(true); setProblem(undefined);
     try {
       const answer = letter ? await enterCode(address, code.replace(/\s/g, ''), step === 'renew' ? password : undefined) : step === 'forgot' ? await sendCode(address, token) : await withPassword(address, password, step === 'up', token);
       if (answer === 'unconfirmed') turn('forgot');
@@ -81,6 +83,7 @@ function EmailLogin({ first }: { first: boolean }) {
         : <div><label className="font-bold" htmlFor="mail">{t('mail')}</label><input id="mail" type="email" required autoComplete="email" className="mt-1.5" value={email} onChange={(e) => setEmail(e.target.value)} /></div>}
       {letter && <div><label className="font-bold" htmlFor="mail-code">{t('mailCode')}</label><input id="mail-code" autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[\d\s]{6,14}" className="mt-1.5 !text-xl tabular-nums tracking-widest" value={code} onChange={(e) => setCode(e.target.value)} /></div>}
       {(step === 'in' || step === 'up' || step === 'renew') && <Secret key={step} id="pass" fresh={step !== 'in'} label={t(step === 'renew' ? 'passNew' : 'pass')} value={password} onChange={setPass} />}
+      {step === 'renew' && <Secret id="pass-again" fresh again label={t('passAgain')} value={again} onChange={setAgain} />}
       {problem && <p role="alert" className="text-warn">{t(problem === 'failed' ? 'signInFailed' : `mail_${problem}`)}</p>}
       <button type="submit" className={`key ${first || step !== 'in' ? 'go' : ''}`} disabled={busy || (HUMAN_CHECK && awake && !letter && !token)}>{t(step === 'up' ? 'signUp' : step === 'forgot' ? 'mailSend' : 'signIn')}</button>
       <div className="flex flex-wrap justify-between gap-x-4">
@@ -95,9 +98,9 @@ function EmailLogin({ first }: { first: boolean }) {
 
 function NewPassword({ onClose }: { onClose(): void }) {
   const { t } = useT();
-  const [value, setValue] = useState(''), [busy, setBusy] = useState(false), [answer, setAnswer] = useState<LoginProblem | 'done'>();
-  const submit = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setAnswer(await setPassword(value).catch(() => 'failed' as const)); setBusy(false); };
+  const [value, setValue] = useState(''), [again, setAgain] = useState(''), [busy, setBusy] = useState(false), [answer, setAnswer] = useState<LoginProblem | 'done' | 'differ'>();
+  const submit = async (e: FormEvent) => { e.preventDefault(); if (value !== again) { setAnswer('differ'); return; } setBusy(true); setAnswer(await setPassword(value).catch(() => 'failed' as const)); setBusy(false); };
   return <Dialog title={t('passSet')} onClose={onClose}>{answer === 'done' ? <p role="status">{t('passDone')}</p>
-    : <form onSubmit={(e) => void submit(e)} className="flex max-w-md flex-col gap-4"><Secret id="new-pass" fresh label={t('passNew')} value={value} onChange={setValue} />
-      {answer && <p role="alert" className="text-warn">{t(answer === 'weak' ? 'mail_weak' : 'accountFailed')}</p>}<button type="submit" className="key go" disabled={busy}>{t('save')}</button></form>}</Dialog>;
+    : <form onSubmit={(e) => void submit(e)} className="flex max-w-md flex-col gap-4"><Secret id="new-pass" fresh label={t('passNew')} value={value} onChange={setValue} /><Secret id="new-pass-again" fresh again label={t('passAgain')} value={again} onChange={setAgain} />
+      {answer && <p role="alert" className="text-warn">{t(answer === 'differ' ? 'mail_differ' : answer === 'weak' ? 'mail_weak' : 'accountFailed')}</p>}<button type="submit" className="key go" disabled={busy}>{t('save')}</button></form>}</Dialog>;
 }

@@ -161,7 +161,7 @@ export async function services(): Promise<(LoginService | 'email')[]> {
   return (['google', 'github', 'email'] as const).filter((s) => external?.[s]);
 }
 /** What went wrong, as the last part of a text key. */
-export type LoginProblem = 'bad' | 'taken' | 'weak' | 'wait' | 'refused' | 'failed' | 'wrong' | 'unconfirmed' | 'human';
+export type LoginProblem = 'bad' | 'taken' | 'weak' | 'wait' | 'refused' | 'failed' | 'wrong' | 'unconfirmed' | 'human' | 'differ';
 const problemOf = (e: { status?: number | undefined; code?: string | undefined }): LoginProblem => e.status === 429 ? 'wait' : e.code === 'captcha_failed' ? 'human' : e.code === 'email_not_confirmed' ? 'unconfirmed'
   : e.code === 'invalid_credentials' ? 'bad' : e.code === 'user_already_exists' || e.code === 'email_exists' ? 'taken' : e.code === 'weak_password' ? 'weak'
   // Supabase writes only to the owner's own team until the owner connects a mail service.

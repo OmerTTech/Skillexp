@@ -11,7 +11,7 @@ import { AiKeys } from './AiKeys.tsx';
 import { Choice, Dialog } from './bits.tsx';
 import { Flag } from './Lang.tsx';
 
-const KEYS: [string, Key][] = [['Enter', 'k_open'], ['C', 'k_done'], ['Esc', 'k_up'], ['←↑↓→', 'k_move'], ['F', 'k_fit'], ['Ctrl K', 'k_search'], ['Ctrl Z', 'k_undo']];
+const KEYS: [string, Key][] = [['Enter, M', 'k_open'], ['C', 'k_done'], ['K', 'k_know'], ['E', 'k_practice'], ['1–4', 'k_learned'], ['P', 'k_path'], ['R', 'k_review'], ['O', 'k_reopen'], ['Esc', 'k_up'], ['←↑↓→', 'k_move'], ['F', 'k_fit'], ['Ctrl K', 'k_search'], ['Ctrl Z', 'k_undo']];
 const Row = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="grid gap-x-8 gap-y-3 border-t-2 border-line py-6 sm:grid-cols-[200px_1fr]"><h2 className="pt-1.5 text-lg">{title}</h2><div>{children}</div></section>
 );

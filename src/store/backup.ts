@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { profileShape, type Profile } from '../domain/profile.ts';
-import { langShape, textShape } from '../domain/text-shape.ts';
+import { langShape, mapLangShape, textShape } from '../domain/text-shape.ts';
 import { createsCycle } from '../domain/tree.ts';
 import type { ActivityEvent, MapProgress, SkillMap } from '../domain/types.ts';
 
@@ -14,7 +14,7 @@ const node = z.object({
 });
 const map = z.object({
   id: z.string().min(1).max(60), title: text, domain: z.enum(['web', 'code', 'language', 'music', 'art', 'general']), levels: z.array(text).min(1).max(10),
-  rootId: z.string(), nodes: z.record(z.string(), node), source, lang: langShape, langs: z.array(langShape).max(3).optional(), keep: z.array(langShape).max(3).optional(), goal: z.string().optional(), known: z.string().optional(),
+  rootId: z.string(), nodes: z.record(z.string(), node), source, lang: mapLangShape, langs: z.array(langShape).max(3).optional(), keep: z.array(langShape).max(3).optional(), goal: z.string().optional(), known: z.string().optional(),
   weeklyHours: z.number().optional(), due: z.iso.date().optional(), openLevel: z.number().optional(), createdAt: z.number(), updatedAt: z.number(), version: z.number(),
 });
 const progress = z.object({

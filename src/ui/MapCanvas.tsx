@@ -34,6 +34,9 @@ function wrap(text: string, max: number): string[] {
   return best.map((l) => (l.length > 26 ? `${l.slice(0, 25)}…` : l));
 }
 
+/** Whether the second ring would be too small to be drawn at this scale. */
+const ringHidden = (l: Layout, k: number) => { const ring = [...l.values()].filter((q) => q.depth === 2); return ring.length > 0 && !ring.some((q) => q.s * k > 0.2); };
+
 export function MapCanvas(p: Props) {
   const { map, ev, focusId, pattern, maxLevel, lang } = p;
   const svg = useRef<SVGSVGElement>(null), world = useRef<SVGGElement>(null), fx = useRef<SVGGElement>(null), mini = useRef<SVGRectElement>(null);
@@ -41,7 +44,7 @@ export function MapCanvas(p: Props) {
   const view = useRef<View>({ k: 1, x: 0, y: 0 }), pos = useRef(new Map<string, Pos>()), size = useRef({ w: 0, h: 0 });
   const cover = useRef(p.covered), resting = useRef<View | undefined>(undefined);
   cover.current = p.covered;
-  const anim = useRef(0), fitK = useRef(1), refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const anim = useRef(0), fitK = useRef(1), fold = useRef(0), refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [shown, setShown] = useState<Shown[]>([]);
 
   const root = useMemo(() => {
@@ -82,12 +85,13 @@ export function MapCanvas(p: Props) {
     const { lay: l, root: r, map: m, lang: lg, pattern: pt } = current.current;
     const { k, x, y } = view.current, { w, h } = size.current;
     if (!w) return;
+    const small = (q: Placed) => q.depth === 1 && k <= fold.current;
     const on = (q: Placed, pad: number) => { const sx = q.x * k + x, sy = q.y * k + y; return sx > -pad && sx < w + pad && sy > -pad && sy < h + pad; };
     const list: { n: LNode; q: Placed; hidden: number }[] = [];
     const visit = (n: LNode) => {
       const q = l.get(n.id)!;
       const first = n.kids[0] && l.get(n.kids[0].id)!;
-      const open = !!first && first.s * k > (q.depth === 0 ? 0.1 : q.depth === 1 ? 0.2 : 0.37) && (q.depth < 2 || on(q, 160 * q.s * k + 60));
+      const open = !!first && !small(q) && first.s * k > (q.depth === 0 ? 0.1 : q.depth === 1 ? 0.2 : 0.37) && (q.depth < 2 || on(q, 160 * q.s * k + 60));
       list.push({ n, q, hidden: first && !open ? n.kids.length : 0 });
       if (open) for (const c of n.kids) if (l.get(c.id)!.depth < 3 || on(l.get(c.id)!, 140)) visit(c);
     };
@@ -153,10 +157,14 @@ export function MapCanvas(p: Props) {
 
   const fitted = useCallback((l: Layout): View => {
     // A phone cannot show two rings legibly: it frames the main branches, and the rest is one drag away.
-    const phone = size.current.w < 640, b = bounds(l, phone ? 1 : 2), w = size.current.w - cover.current.r, h = size.current.h;
+    const phone = size.current.w < 640, w = size.current.w - cover.current.r, h = size.current.h;
     const px = phone ? 52 : current.current.pattern === 'tree' ? 130 : 124, top = phone ? 124 : 168, bottom = phone ? 80 : 104, pad = current.current.pattern === 'hive' ? 40 : 0;
     // A skill with two or three branches does not have to fill the screen: bubbles keep about the size they had before.
-    const k = Math.min(phone ? 0.8 : 0.85, Math.max(0.05, Math.min((w - px * 2) / (b.x1 - b.x0 + pad * 2 || 1), (h - top - bottom) / (b.y1 - b.y0 + pad * 2 || 1))));
+    const scale = (b: ReturnType<typeof bounds>) => Math.min(phone ? 0.8 : 0.85, Math.max(0.05, Math.min((w - px * 2) / (b.x1 - b.x0 + pad * 2 || 1), (h - top - bottom) / (b.y1 - b.y0 + pad * 2 || 1))));
+    let b = bounds(l, phone ? 1 : 2), k = scale(b);
+    fold.current = 0;
+    // Two rings do not fit: rather the main branches at a good size, closed until somebody zooms in, than dots in an empty page.
+    if (!phone && ringHidden(l, k)) { b = bounds(l, 1); k = scale(b); fold.current = k * 1.2; }
     fitK.current = k;
     if (phone && k < 0.4) {
       const o = [...l.values()].find((q) => q.depth === 0)!, z = 0.4;
@@ -269,7 +277,14 @@ export function MapCanvas(p: Props) {
   useEffect(() => {
     if (!size.current.w) return;
     const v = view.current, rest = resting.current, q = current.current.lay.get(selectedId);
-    const next = fitted(current.current.lay);
+    const closed = fold.current, was = fitK.current;
+    let next = fitted(current.current.lay);
+    // Making room must not close the ring that was open: then the map keeps its size and slides until the selected skill is free.
+    if (size.current.w >= 640 && rest && fold.current && !closed) {
+      const b = bounds(current.current.lay, 2), w = size.current.w - coverR, k = rest.k, at = q ? q.x * k + rest.x : 0;
+      fold.current = 0; fitK.current = was;
+      next = resting.current = { ...rest, x: !q || (at > 100 && at < w - 140) ? rest.x : Math.min(Math.max(w / 2 - q.x * k, w - 124 - b.x1 * k), 124 - b.x0 * k) };
+    }
     if (size.current.w >= 640 && rest && Math.abs(v.k / rest.k - 1) < 1e-6 && Math.hypot(v.x - rest.x, v.y - rest.y) < 1) { if (Math.hypot(v.x - next.x, v.y - next.y) > 1) glide(next, 420); return; }
     if (!q) return;
     const w = size.current.w - coverR, h = size.current.h - coverB, sx = q.x * v.k + v.x, sy = q.y * v.k + v.y;

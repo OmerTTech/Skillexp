@@ -6,10 +6,9 @@ import { ancestorsOf, childrenOf, normalize } from '../domain/tree.ts';
 import type { SkillMap, SkillNode, Status } from '../domain/types.ts';
 import { percent, useT } from '../i18n/index.ts';
 import { go } from '../lib/route.ts';
-import { play } from '../lib/sound.ts';
 import { useStore } from '../store/store.ts';
 import { Icon } from './bits.tsx';
-import { useAssist, useEval } from './hooks.ts';
+import { useAssist, useEval, usePanelKeys } from './hooks.ts';
 import { MapLanguage } from './MapLanguage.tsx';
 import { ShareDialog } from './Share.tsx';
 import { MapCanvas, type CanvasHandle } from './MapCanvas.tsx';
@@ -76,13 +75,13 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
   // The field is hidden on a phone until asked for, and iOS only opens the keyboard for a focus inside the tap itself.
   const openSearch = () => { flushSync(() => setSearching(true)); search.current?.focus(); };
 
+  usePanelKeys(() => setPanel(true));
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); return; }
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-      const st = ev.nodes.get(selId)!.status, k = e.key.toLowerCase();
-      if (k === 'c' && selId !== map.rootId && st !== 'locked' && !ev.nodes.get(selId)!.crowns) { play('complete'); useStore.getState().complete(map.id, selId); }
-      else if (e.key === 'Escape') { if (panel) setPanel(false); else up(); }
+      const k = e.key.toLowerCase();
+      if (e.key === 'Escape') { if (panel) setPanel(false); else up(); }
       else if (k === 'f') canvas.current?.fit();
       else if (k === 'z') canvas.current?.show(selId);
       else if (e.key === '+' || e.key === '=') canvas.current?.zoom(1.5);
@@ -91,7 +90,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [ev, selId, map, panel, up, focus]);
+  }, [selId, panel, up, focus]);
 
   const found = useMemo(() => {
     const q = normalize(query);

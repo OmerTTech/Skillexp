@@ -9,15 +9,20 @@ import { go } from '../lib/route.ts';
 import { play } from '../lib/sound.ts';
 import { useStore } from '../store/store.ts';
 import { Field, Icon, Meter } from './bits.tsx';
+import { ChatBranches } from './ChatSteps.tsx';
 import type { Assist } from './hooks.ts';
 
 const KINDS: EvidenceKind[] = ['project', 'exam', 'certificate', 'link', 'experience'];
+
+/** Shown where there is a real keyboard. */
+const Key = ({ k }: { k: string }) => <kbd aria-hidden className="hidden rounded-md bg-black/15 px-1.5 font-sans text-xs leading-5 opacity-75 [@media(hover:hover)]:inline">{k}</kbd>;
+const press = (k: string) => ({ 'data-key': k.toLowerCase(), 'aria-keyshortcuts': k });
 
 export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSelect, onPractice, onClose }: {
   map: SkillMap; ev: MapEval; node: SkillNode; hue: number; assist: Assist; focusId?: string; onFocus?(id: string): void; onSelect(id: string): void; onPractice(): void; onClose(): void;
 }) {
   const { t, name, lang } = useT();
-  const [noAi, setNoAi] = useState(false);
+  const [noAi, setNoAi] = useState(false), [chat, setChat] = useState(false);
   const s = useStore.getState(), door = useAiDoor();
   const p = useStore((x) => x.progress[map.id]?.[node.id]) ?? emptyProgress();
   const e = ev.nodes.get(node.id)!;
@@ -27,7 +32,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   const waits = e.waitsLevel !== undefined ? e.waitsLevel : undefined;
   const growing = assist.busy?.task === 'grow' && assist.busy.id === node.id, studying = assist.busy?.task === 'study' && assist.busy.id === node.id;
   return (
-    <div data-hue={hue} className="flex flex-col gap-5 p-5">
+    <div data-panel data-hue={hue} className="flex flex-col gap-5 p-5">
       <header>
         <div className="flex items-start justify-between gap-2">
           <nav className="flex flex-wrap items-center gap-x-1.5 pt-2 text-sm font-bold text-muted">
@@ -42,14 +47,14 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
       </header>
 
       <div className="flex flex-col gap-2.5">
-        {done ? e.status === 'review' && <button type="button" className="key gold" onClick={() => { s.review(map.id, node.id); play('complete'); }}>{t('review')}</button>
-          : e.status !== 'locked' && !root && <button type="button" className="key go" onClick={() => { play(kids.length ? 'big' : 'complete'); s.complete(map.id, node.id); }}><Icon name="check" />{t('complete')}</button>}
+        {done ? e.status === 'review' && <button type="button" className="key gold" {...press('R')} onClick={() => { s.review(map.id, node.id); play('complete'); }}>{t('review')}<Key k="R" /></button>
+          : e.status !== 'locked' && !root && <button type="button" className="key go" {...press('C')} onClick={() => { play(kids.length ? 'big' : 'complete'); s.complete(map.id, node.id); }}><Icon name="check" />{t('complete')}<Key k="C" /></button>}
         <div className="grid grid-cols-2 gap-2.5">
-          {onFocus && focusId !== node.id && <button type="button" className="key small" onClick={() => onFocus(node.id)}>{t('center')}</button>}
-          <button type="button" className="key small" onClick={() => go('path', map.id, node.id)}>{t('makePath')}</button>
-          <button type="button" className="key small" onClick={onPractice}>{t('practice')}</button>
-          {!done && !root && <button type="button" className="key small" onClick={() => s.complete(map.id, node.id, true)}>{t('alreadyKnow')}</button>}
-          {done && <button type="button" className="key small" onClick={() => s.reopen(map.id, node.id)}>{t('reopen')}</button>}
+          {onFocus && focusId !== node.id && <button type="button" className="key small" {...press('M')} onClick={() => onFocus(node.id)}>{t('center')}<Key k="M" /></button>}
+          <button type="button" className="key small" {...press('P')} onClick={() => go('path', map.id, node.id)}>{t('makePath')}<Key k="P" /></button>
+          <button type="button" className="key small" {...press('E')} onClick={onPractice}>{t('practice')}<Key k="E" /></button>
+          {!done && !root && <button type="button" className="key small" {...press('K')} onClick={() => s.complete(map.id, node.id, true)}>{t('alreadyKnow')}<Key k="K" /></button>}
+          {done && <button type="button" className="key small" {...press('O')} onClick={() => s.reopen(map.id, node.id)}>{t('reopen')}<Key k="O" /></button>}
         </div>
       </div>
 
@@ -60,7 +65,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
       </section>}
 
       {!kids.length && !done && !root ? <section><h3 className="mb-2">{t('progress')}</h3>
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('progress')}>{([0, 25, 50, 75] as const).map((v) => <button key={v} type="button" className="key small" aria-pressed={p.learned === v} onClick={() => { if (v > p.learned) play('step'); s.learn(map.id, node.id, v); }}>{t(`learned${v}`)}</button>)}</div>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('progress')}>{([0, 25, 50, 75] as const).map((v, i) => <button key={v} type="button" className="key small" {...press(String(i + 1))} aria-pressed={p.learned === v} onClick={() => { if (v > p.learned) play('step'); s.learn(map.id, node.id, v); }}>{t(`learned${v}`)}<Key k={String(i + 1)} /></button>)}</div>
       </section> : kids.length > 0 && !done && <p className="text-sm text-muted">{t('fromBranches')}</p>}
 
       {node.summary && <p className="leading-relaxed">{name(node.summary)}</p>}
@@ -72,7 +77,9 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
 
       <section><h3 className="mb-2">{t('branches')}</h3>
         {kids.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{kids.slice(0, 40).map((k) => <button key={k.id} type="button" className="key small" onClick={() => onSelect(k.id)}>{name(k.title)}{ev.nodes.get(k.id)!.crowns > 0 && <Icon name="check" size={16} />}</button>)}</div>}
-        <button type="button" className="key small go" disabled={!!assist.busy} onClick={() => { if (assist.on) void assist.grow(node); else setNoAi(true); }}><Icon name="branch" size={18} />{growing ? t('growing') : t('grow')}</button>
+        <div className="flex flex-wrap gap-2"><button type="button" className="key small go" disabled={!!assist.busy} onClick={() => { if (assist.on) void assist.grow(node); else setNoAi(true); }}><Icon name="branch" size={18} />{growing ? t('growing') : t('grow')}</button>
+          <button type="button" className="key small" onClick={() => setChat(true)}><Icon name="file" size={18} />{t('chatGrow')}</button></div>
+        {chat && <ChatBranches map={map} node={node} assist={assist} onClose={() => setChat(false)} />}
         {noAi && !assist.on && <div role="status" className="mt-3 rounded-xl bg-bg p-3.5"><p className="mb-3 text-sm">{t(door ? 'aiSignIn' : HOSTED ? 'growNeedsKey' : 'growOffline')}</p><a className="key small" href="#/settings">{t(door ? 'signIn' : HOSTED ? 'keyAdd' : 'settings')}</a></div>}
         {node.leaf && !kids.length && <p className="mt-2 text-sm text-muted">{t('leafNote')}</p>}
         {assist.problem && <p role="alert" className="mt-2 text-warn">{t(`ai_${assist.problem}`)}</p>}

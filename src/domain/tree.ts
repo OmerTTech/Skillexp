@@ -1,7 +1,7 @@
-import type { Lang, SkillMap, SkillNode, Source, Text, Tier } from './types.ts';
+import type { MapLang, Lang, SkillMap, SkillNode, Source, Text, Tier } from './types.ts';
 
-export const tx = (text: Text | undefined, lang: Lang): string =>
-  text === undefined ? '' : typeof text === 'string' ? text : text[lang] || text.en || Object.values(text).find(Boolean) || '';
+export const tx = (text: Text | undefined, lang: MapLang): string =>
+  text === undefined ? '' : typeof text === 'string' ? text : text[lang as Lang] || text.en || Object.values(text).find(Boolean) || '';
 
 let counter = 0;
 export const newId = (prefix = 'n'): string =>
@@ -90,6 +90,7 @@ export interface Proposal {
   hours?: [number, number];
   /** Titles of siblings that should come first. */
   after?: string[];
+  objectives?: Text[];
   practices?: { title: Text; detail: Text; criteria: Text[] }[];
   leaf?: boolean;
   children?: Proposal[];
@@ -136,6 +137,7 @@ export function graft(map: SkillMap, parentId: string, proposals: Proposal[], so
         hours: [lo, hi],
         ...(p.summary ? { summary: p.summary } : {}),
         ...(p.leaf ? { leaf: true } : {}),
+        ...(p.objectives?.length ? { objectives: p.objectives } : {}),
         ...(p.practices?.length ? { practices: p.practices.map((x) => ({ ...x, id: newId('p') })) } : {}),
       };
       for (const k of keys) siblings.set(k, id);
@@ -191,7 +193,7 @@ export function parseLevels(input: string): Text[] {
 }
 
 export function createMap(input: {
-  title: Text; levels: Text[]; lang: Lang; source: Source; domain?: Domain_; goal?: string; known?: string; weeklyHours?: number; langs?: Lang[]; keep?: Lang[];
+  title: Text; levels: Text[]; lang: MapLang; source: Source; domain?: Domain_; goal?: string; known?: string; weeklyHours?: number; langs?: Lang[]; keep?: Lang[];
 }, proposals: Proposal[]): SkillMap {
   const now = Date.now();
   const rootId = newId();

@@ -1,10 +1,15 @@
+import { createServer } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const noAi = 'http://localhost:4872';
 const language = async (page: Page, lang: string) => {
-  await page.locator('[data-testid=language]:visible').first().click();
+  const menu = page.locator('[data-testid=language]:visible').first();
+  await menu.waitFor();
+  // Somebody new is asked for the language before anything else.
+  if (!(await page.locator('[data-first-visit]').isVisible())) await menu.click();
   await page.locator(`[data-lang=${lang}]:visible`).click();
 };
 /** On a phone the menu shows the most used pages, the rest is behind "More". */
@@ -55,6 +60,45 @@ test('ready-made map: double-click centres, complete earns XP, undo, survives a 
   expect(errors).toEqual([]);
 });
 
+test('first visit: the language is asked once, and closing the question means English @phone', async ({ page, context }) => {
+  await page.goto('/');
+  const ask = page.getByRole('dialog', { name: 'Choose your language' });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Azərbaycanca' }).click();
+  await expect(ask).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'az');
+  await page.reload();
+  await expect(page.locator('[data-testid=language]:visible').first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await context.clearCookies(); await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(ask).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.reload();
+  await expect(page.locator('[data-testid=language]:visible').first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a map in any other language', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByLabel('Subject').fill('Chess');
+  await page.getByRole('button', { name: 'Other language' }).click();
+  const box = page.getByRole('combobox', { name: 'Other language' }), create = page.getByRole('button', { name: 'Create my map' });
+  await expect(create).toBeDisabled();
+  await box.fill('123'); await expect(create).toBeDisabled();
+  await box.fill('Deutsch');
+  const asked = page.waitForRequest('**/api/ai/map');
+  await create.click();
+  expect((await asked).postDataJSON()).toMatchObject({ lang: 'Deutsch' });
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  // It was asked for in this language, so nobody offers to translate it.
+  await expect(page.getByText('Translate to')).toHaveCount(0);
+  await page.reload();
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('any subject: AI draws the map, and opening an empty skill grows its branches', async ({ page }) => {
   const errors = await start(page);
   await page.getByLabel('Subject').fill('Chess');
@@ -66,6 +110,40 @@ test('any subject: AI draws the map, and opening an empty skill grows its branch
   await expect(skill(page, 'Italian Game')).toBeVisible();
   await expect(skill(page, 'Sicilian Defence')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('keys press the buttons of the selected skill', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
+  await still(page, 'Drawing');
+  const panel = page.locator('[data-panel]'), open = panel.getByRole('button', { name: 'Started', exact: true });
+  await page.goto('/#/path');
+  await page.locator('.stop').first().click();
+  await page.keyboard.press('2');
+  await expect(open).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('3');
+  await expect(open).toHaveAttribute('aria-pressed', 'false');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/keys.png` });
+  await page.keyboard.press('e');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // Behind an open window the keys are silent.
+  await page.keyboard.press('k');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'I already know this' })).toBeVisible();
+  // The same key on a keyboard with other letters.
+  await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'л', code: 'KeyK', bubbles: true })));
+  await expect(panel.getByRole('button', { name: 'Undo completion' })).toBeVisible();
+  await page.keyboard.press('o');
+  await expect(panel.getByRole('button', { name: 'I already know this' })).toBeVisible();
+  // On the map the key brings a closed panel back.
+  await page.keyboard.press('m');
+  await expect(page).toHaveURL(/#\/map/);
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press('c');
+  await expect(panel.getByRole('button', { name: 'Undo completion' })).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(page).toHaveURL(/#\/path/);
 });
 
 function pdf(lines: string[]): Buffer {
@@ -226,6 +304,95 @@ test('without a key: copy the prompt, paste the answer, get a map with levels @p
   await expect(page.getByRole('button', { name: /^Openings/ }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Endgames.*Locked/i }).first()).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its branches the same way @phone', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: (x: string) => { (window as unknown as { copied: string }).copied = x; return Promise.resolve(); } } }));
+  const errors = await start(page), copied = () => page.evaluate(() => (window as unknown as { copied: string }).copied);
+  await page.goto('/#/new');
+  await page.getByLabel('Subject', { exact: true }).fill('Chess');
+  await page.getByRole('button', { name: 'Huge', exact: true }).click();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/chat-new.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Copy the prompt' }).click();
+  expect(await copied()).toContain('400 to 1000 skills');
+  await page.getByLabel('Paste the answer here').fill('```\n@title: Chess\n@levels: Club | Master\n@plan: Openings 9 | Endgames 2 | total 11\n- Openings {1; 5-9; core}\n  > Starts a game with a plan.\n  - Italian Game {1; 2-3; core}\n    > Plays the main line.\n    + Names the ideas behind the first five moves\n    ! Ten games: play it as White => five moves from memory | no lost pawn\n```\nCONTINUE\n```\n- Endgames {2; 6-9; recommended; after: Openings}\n  - Rook endings {2; 3-4; core}\n```\nDONE');
+  await expect(page.getByText('4 skills found')).toBeVisible();
+  await expect(page.getByText('4 of the 11 planned skills have arrived.')).toBeVisible();
+  await page.getByRole('button', { name: 'Copy the follow-up prompt' }).click();
+  expect(await copied()).toContain('Openings (2 of 9)');
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(page).toHaveURL(/#\/map/);
+  await expect(page.getByRole('button', { name: 'Club' }).first()).toBeVisible();
+  const search = page.getByRole('searchbox');
+  if (!(await search.isVisible())) await page.getByRole('button', { name: 'Find a skill' }).click();
+  await search.fill('Italian');
+  await page.getByRole('listitem').filter({ hasText: 'Italian Game' }).first().getByRole('button').click();
+  const panel = page.locator('[data-panel]');
+  await expect(panel.getByText('Names the ideas behind the first five moves')).toBeVisible();
+  await expect(panel.getByText('Plays the main line')).toBeVisible();
+  await panel.getByRole('button', { name: 'With ChatGPT' }).click();
+  const box = page.getByRole('dialog');
+  await box.getByRole('button', { name: 'Copy the prompt' }).click();
+  expect(await copied()).toContain('Skill to open: Italian Game');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/chat-branch.png` });
+  await box.getByLabel('Paste the answer here').fill('- Italian Game {1; 2-3; core}\n  - Giuoco Piano {1; 1-2; core}\n    + Knows why c3 is played\n  - Evans Gambit {2; 1-2; optional}');
+  await box.getByRole('button', { name: 'Add the branches' }).click();
+  await expect(box).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: /Giuoco Piano/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a map of 800 skills opens quickly', async ({ page }) => {
+  const errors = await start(page);
+  await page.goto('/#/new');
+  await page.getByLabel('Subject', { exact: true }).fill('Everything');
+  const text = Array.from({ length: 16 }, (_, a) => [`- Branch ${a} {1; 5-9; core}`, ...Array.from({ length: 7 }, (_, b) => [`  - Skill ${a} ${b} {2; 1-2; core}`, ...Array.from({ length: 6 }, (_, c) => `    - Part ${a} ${b} ${c} {3; 1-2; core}\n      > What it is for.\n      + A goal that can be checked\n      ! Task ${c}: do it => sign`)].join('\n'))].join('\n')).join('\n');
+  // Playwright's own typing takes half a minute for this much text, a real paste a third of a second.
+  await page.getByLabel('Paste the answer here').evaluate((e: HTMLTextAreaElement, x) => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(e, x); e.dispatchEvent(new Event('input', { bubbles: true })); }, text);
+  const t = Date.now();
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Branch 3/ }).first()).toBeVisible();
+  console.log('   800 skills:', Date.now() - t, 'ms');
+  expect(Date.now() - t).toBeLessThan(8000);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Branch 3/ }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a new version: starts by itself after a refresh, and asks somebody who is busy @phone', async ({ page }) => {
+  let version = 1;
+  const server = createServer((req, res) => {
+    const path = new URL(req.url!, 'http://x').pathname, file = `dist-hosted${path === '/' ? '/index.html' : path}`;
+    if (!existsSync(file)) { res.writeHead(404).end(); return; }
+    const type = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }[file.split('.').pop()!] ?? 'application/octet-stream';
+    let body: Buffer | string = readFileSync(file);
+    if (path === '/') body = String(body).replace('<head>', `<head><meta name="version" content="${version}">`);
+    if (path === '/sw.js') body = String(body).replace(/'skillexp-\w+'/, `'skillexp-v${version}'`);
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' }).end(body);
+  }).listen(0, '127.0.0.1');
+  try {
+    await new Promise((r) => server.once('listening', r));
+    const at = `http://localhost:${(server.address() as { port: number }).port}/`, shown = () => page.locator('meta[name=version]').getAttribute('content').catch(() => null);
+    await page.goto(at);
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; while (!navigator.serviceWorker.controller) await new Promise((r) => setTimeout(r, 50)); });
+    expect(await shown()).toBe('1');
+    await language(page, 'en');
+    version = 2;
+    await page.reload();
+    await expect.poll(shown).toBe('2');
+    // Somebody is typing when the third version arrives: nothing moves until they say so.
+    await page.goto(`${at}#/new`);
+    const subject = page.locator('form input').first();
+    await subject.click(); await subject.fill('Chess');
+    version = 3;
+    await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
+    const notice = page.getByRole('status').filter({ has: page.getByRole('button') });
+    await expect(notice).toBeVisible();
+    await expect(subject).toHaveValue('Chess');
+    expect(await shown()).toBe('2');
+    await notice.getByRole('button').click();
+    await expect.poll(shown).toBe('3');
+  } finally { server.closeAllConnections(); server.close(); }
 });
 
 // In WebKit requests pass the service worker unseen by the test, and would reach the real Google.
@@ -415,7 +582,9 @@ test('email and password: open an account, sign out from the menu, wrong passwor
   await field('Email').fill('stranger@example.test'); await go('Send a code');
   await expect(door.getByRole('alert')).toContainText('could not send');
   await field('Email').fill(mail); await go('Send a code');
-  await field('Code from the email').fill('000000'); await field('New password').fill('second password'); await go('Sign in');
+  await field('Code from the email').fill('000000'); await field('New password').fill('second password'); await field('New password again').fill('second pasword'); await go('Sign in');
+  await expect(door.getByRole('alert')).toContainText('not the same');
+  await field('New password again').fill('second password'); await go('Sign in');
   await expect(door.getByRole('alert')).toContainText('wrong or has expired');
   await field('Code from the email').fill('123 456'); await go('Sign in');
   await expect(door).toBeHidden();

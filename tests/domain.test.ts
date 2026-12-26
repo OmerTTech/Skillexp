@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { chatPrompt } from '../src/domain/chat-prompt.ts';
+import { chatPrompt, morePrompt } from '../src/domain/chat-prompt.ts';
 import { describe, expect, it } from 'vitest';
 import { fromLibrary, LIBRARY } from '../src/data/library.ts';
 import { htmlElements } from '../src/data/html-elements.ts';
 import { badges, completionXp, levelOf, levelStart, totalXp, xpByDay } from '../src/domain/game.ts';
 import { bounds, layout, PATTERNS, type LNode } from '../src/domain/layout.ts';
-import { parseOutline } from '../src/domain/outline.ts';
+import { parseOutline, readHead } from '../src/domain/outline.ts';
 import { buildPath, learningOrder } from '../src/domain/path.ts';
 import { comingUp, towards, confidenceOf, crownsOf, emptyProgress, evaluate, nextSteps, remainingHours } from '../src/domain/progress.ts';
 import { ancestorsOf, childrenOf, createMap, createsCycle, descendantsOf, graft, LEVEL_SETS, normalize, parseLevels, prune, tx, type Proposal } from '../src/domain/tree.ts';
@@ -314,8 +314,41 @@ describe('target date', () => {
 
 describe('answers from a chat assistant', () => {
   it('reads the format its own prompt asks for', () => {
-    const example = chatPrompt({ subject: 'X', goal: '', known: '', levels: ['A', 'B'], lang: 'en' }).split('Example:\n')[1]!;
-    expect(parseOutline(example)).toEqual([{ title: 'Main branch', level: 0, hours: [10, 20], children: [{ title: 'Skill', level: 0, hours: [2, 4], children: [{ title: 'Part of the skill', level: 1, hours: [1, 2], children: [] }] }] }]);
+    for (const size of ['short', 'full', 'huge'] as const) {
+      const prompt = chatPrompt({ subject: 'X', goal: '', known: '', levels: ['A', 'B'], lang: 'en', size }), example = prompt.split('Example:\n')[1]!.split('\n\n')[0]!;
+      expect(parseOutline(example)).toEqual([{ title: 'Main branch', level: 0, hours: [20, 40], tier: 'core', summary: 'One sentence about the branch', children: [
+        { title: 'Group of skills', level: 0, hours: [8, 14], tier: 'core', summary: 'One sentence about the group', children: [
+          { title: 'Skill', level: 0, hours: [2, 4], tier: 'core', summary: 'One sentence about the skill', objectives: ['A goal that can be checked'], practices: [{ title: 'Task', detail: 'what to do', criteria: ['first sign', 'second sign'] }], children: [] },
+          { title: 'Next skill', level: 1, hours: [3, 5], tier: 'recommended', after: ['Skill'], summary: 'One sentence about the next skill', children: [] }] },
+        { title: 'Another group', level: 1, hours: [9, 16], tier: 'optional', after: ['Group of skills'], summary: 'One sentence about the group', children: [] }] }]);
+      expect(readHead(prompt.split('code block:\n')[1]!).levels).toEqual(['A', 'B']);
+    }
+  });
+  it('joins an answer that came in several messages, with its order, goals and tasks', () => {
+    const text = `Sure!\n\`\`\`\n@title: Şahmat\n@levels: Yeni | Klub | Usta\n- Debüt {1; 10-20; core}\n  > Açılışı qurur.\n  - Mərkəz {1; 2-3; core}\n    + e4 və d4 gedişini izah edir\n\`\`\`\nCONTINUE\n\`\`\`\n- Debüt {1; 10-20; core}\n  - İtaliya partiyası {2; 3-4; recommended; after: Mərkəz}\n    ! 10 partiya oyna: rəqib seç: canlı => 5 gediş əzbər | səhv yoxdur\n- Endşpil {3; 5-9; optional}\n\`\`\`\nDONE`;
+    const list = parseOutline(text), head = readHead(text), map = createMap({ title: head.title!, levels: head.levels!, lang: 'az', source: 'ai' }, list);
+    const by = (n: string) => Object.values(map.nodes).find((x) => x.title === n)!;
+    expect(head).toEqual({ title: 'Şahmat', levels: ['Yeni', 'Klub', 'Usta'] });
+    expect(Object.keys(map.nodes)).toHaveLength(5);
+    expect(by('İtaliya partiyası')).toMatchObject({ parentId: by('Debüt').id, prereqs: [by('Mərkəz').id], level: 1, tier: 'recommended', practices: [{ title: '10 partiya oyna', detail: 'rəqib seç: canlı', criteria: ['5 gediş əzbər', 'səhv yoxdur'] }] });
+    expect(by('Mərkəz').objectives).toEqual(['e4 və d4 gedişini izah edir']);
+    expect(by('Debüt').summary).toBe('Açılışı qurur');
+  });
+  it('forgives a range or a name where the level number belongs, and knows how much is still missing', () => {
+    const list = parseOutline('@plan: A 20 | B 30 | total 50\n- A {1-3; 9-20; core}\n  - One {level 2; 1-2; core}\n  - Two {Advanced; 1-2; optional}\n- B {2 – 4; 5; core}');
+    expect(list.map((x) => [x.title, x.level, x.hours])).toEqual([['A', 0, [9, 20]], ['B', 1, [5, 5]]]);
+    expect(list[0]!.children!.map((x) => [x.title, x.level, x.tier])).toEqual([['One', 1, 'core'], ['Two', 2, 'optional']]);
+    const { plan } = readHead('@plan: A 20 | B 2 | total 22');
+    expect(plan).toEqual([{ title: 'A', n: 20 }, { title: 'B', n: 2 }]);
+    expect(morePrompt(list, plan)).toContain('A (3 of 20), B (1 of 2)');
+    expect(morePrompt(list, [{ title: 'A', n: 3 }])).toBeUndefined();
+    expect(morePrompt(list, undefined)).toBeUndefined();
+  });
+  it('reads a very large answer quickly', () => {
+    const text = Array.from({ length: 20 }, (_, a) => [`- B${a} {1; 5-9; core}`, ...Array.from({ length: 40 }, (_, b) => `  - S${a}.${b}x {2; 1-2; core${b ? `; after: S${a}.${b - 1}x` : ''}}\n    > Text.\n    + Goal`)].join('\n')).join('\n'), t = performance.now();
+    const map = createMap({ title: 'x', levels: [], lang: 'en', source: 'ai' }, parseOutline(text));
+    expect(Object.keys(map.nodes)).toHaveLength(821);
+    expect(performance.now() - t).toBeLessThan(4000);
   });
   it('ignores the talk around the answer and keeps skills that look like course administration', () => {
     const list = parseOutline('Sure! Here is your map:\n- it has two branches\n```\n- **Ölçme ve değerlendirme** {2; 3–5 saat}\n  - Sınav soruları; test {3}\n- Musical grades {1; 2}\n```\nWant more?\n- I can add details');
