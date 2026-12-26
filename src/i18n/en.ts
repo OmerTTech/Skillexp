@@ -1,6 +1,6 @@
 import type { Key } from './tr.ts';
 export const en: Record<Key, string> = {
-  today: 'Today', map: 'Map', path: 'Path', maps: 'My maps', growth: 'Growth', settings: 'Settings', newMap: 'New map', mainMenu: 'Main menu', language: 'Language',
+  today: 'Today', map: 'Map', path: 'Path', maps: 'My maps', growth: 'Growth', settings: 'Settings', newMap: 'New map', mainMenu: 'Main menu', menuLearn: 'Learn', menuMe: 'Me', menuMaps: 'Maps', language: 'Language',
   crashTitle: 'This page could not be opened', crashHint: 'Your data is safe. The app may have been updated, or the connection was lost.', crashAgain: 'Open again',
   keyAdd: 'Add a key',
   keyIntro: 'Add a key once, and AI can draw maps right here. The key is stored only in this browser and never goes into a backup. Questions go straight from here to the service you choose.', keyGemini: 'Main choice: it draws the fullest maps. On the free tier, what you send may be used to improve Google products.', keyGroq: 'Backup: steps in when Gemini is busy or its limit is used up. Optional.', keyGet: 'Get a free key', keyLabel: '{name} key', keyPaste: 'Paste the key here', keySave: 'Save', keyChecking: 'Checking…', keySaved: 'Key added', keyRemove: 'Remove key', keyBad: 'This key was not accepted. Check that you copied all of it.', keyUnreachable: 'The key could not be checked. Check your internet connection and try again.', keySafety: 'Anyone who can use this browser can read the key, so do not add it on a shared device. If you lose the device, delete the key on the page where you got it.',

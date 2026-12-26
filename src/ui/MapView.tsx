@@ -145,7 +145,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
           <button type="button" className="key small !px-2.5" aria-label={t('fit')} onClick={() => canvas.current?.fit()}><Icon name="fit" /></button>
         </div>
         {assist.busy?.task === 'grow' && <p role="status" className="absolute bottom-5 left-1/2 -translate-x-1/2 rounded-xl bg-raise px-4 py-2 font-extrabold">{t('growing')}</p>}
-        {!panel && <p className="pointer-events-none absolute bottom-5 left-44 right-20 hidden text-center text-sm text-muted lg:block">{t('mapHelp')}</p>}
+        {!panel && focusId === map.rootId && <p className="pointer-events-none absolute bottom-4 left-44 right-20 hidden text-center text-sm text-muted lg:block"><span data-note className="inline-block rounded-xl bg-bg px-3 py-1">{t('mapHelp')}</span></p>}
         {!panel && assist.problem && <p role="alert" className="sheet absolute bottom-16 left-1/2 -translate-x-1/2 px-4 py-2 text-warn">{t(`ai_${assist.problem}`)}</p>}
       {panel && <aside aria-label={name(map.nodes[selId]!.title)} className="rise sheet absolute inset-x-0 bottom-0 z-20 max-h-[50dvh] overflow-y-auto rounded-b-none shadow-2xl lg:inset-y-0 lg:left-auto lg:max-h-none lg:w-[372px] lg:rounded-none">
         <NodePanel key={selId} map={map} ev={ev} node={map.nodes[selId]!} hue={hueOf(map, focusId, selId)} assist={assist} focusId={focusId} onFocus={focus} onSelect={reveal} onPractice={() => setPractice(map.nodes[selId])} onClose={() => setPanel(false)} />

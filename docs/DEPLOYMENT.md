@@ -13,7 +13,7 @@
 **Netlify (the new public address).** It builds from the private GitHub repository `OmerTTech/skillexp-app` with the settings in `netlify.toml`. Every push to `main` publishes, after the type check. Setup, once:
 
 1. In Netlify: **Add new project > Import an existing project > GitHub**, allow only `skillexp-app`, name the project, deploy. The build settings are read from the file.
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` under **Project configuration > Environment variables** when accounts are set up, then deploy again.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` under **Project configuration > Environment variables** when accounts are set up, then deploy again. Add only these two, and leave **Contains secret values** off: both are public by design. Do not import the whole `.env`. The site has no server, so AI keys do nothing there, and Netlify's secret scan stops the build when an ordinary setting marked as secret (a model name, `PORT`) also appears in the code ("Secrets scanning found secrets in build").
 
 Never add the AI keys there. The public site does not use them.
 

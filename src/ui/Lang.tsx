@@ -27,7 +27,7 @@ export function LangPicker({ up, compact }: { up?: boolean; compact?: boolean })
   }, [open]);
   return (
     <div ref={box} className="relative">
-      <button type="button" data-testid="language" className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 font-extrabold hover:bg-raise" aria-label={`${t('language')}: ${LANGS[lang]}`} aria-expanded={open} onClick={() => setOpen(!open)}><Flag lang={lang} />{!compact && <span className="short:hidden">{LANGS[lang]}</span>}<Icon name="down" size={16} /></button>
+      <button type="button" data-testid="language" className={`flex items-center rounded-xl py-2 font-extrabold ${up ? 'gap-2 px-1.5 text-[15px] hover:bg-high' : 'gap-2.5 px-2.5 hover:bg-raise'}`} aria-label={`${t('language')}: ${LANGS[lang]}`} aria-expanded={open} onClick={() => setOpen(!open)}><Flag lang={lang} />{!compact && <span className="short:hidden">{LANGS[lang]}</span>}<Icon name="down" size={16} /></button>
       {open && <ul className={`rise sheet absolute z-50 w-52 p-1.5 shadow-2xl ${up ? 'bottom-full left-0 mb-1 short:left-auto short:right-0 short:w-48' : 'right-0 top-full mt-1'}`}>{(Object.keys(LANGS) as Lang[]).map((l) => <li key={l}>
         <button type="button" data-lang={l} aria-pressed={l === lang} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left font-extrabold hover:bg-high" onClick={() => { useStore.getState().set({ lang: l }); setOpen(false); }}><Flag lang={l} />{LANGS[l]}{l === lang && <span className="ml-auto"><Icon name="check" size={18} /></span>}</button></li>)}</ul>}
     </div>

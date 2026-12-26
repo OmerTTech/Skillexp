@@ -17,7 +17,8 @@ interface Props {
 interface View { k: number; x: number; y: number }
 type Side = 'd' | 'u' | 'l' | 'r';
 interface Name { lines: string[]; fs: number; side: Side; dx?: number }
-interface Shown { id: string; z: number; hidden: number; name?: Name | undefined; /** Where the "next" bubble has the most room. */ spot?: Side | undefined }
+interface Spot { side: Side; gap: number }
+interface Shown { id: string; z: number; hidden: number; name?: Name | undefined; /** Where the "next" bubble has the most room. */ spot?: Spot | undefined }
 type Pos = Pick<Placed, 'x' | 'y' | 's' | 'sx' | 'sy' | 'cx' | 'cy'>;
 const KEYS = ['x', 'y', 's', 'sx', 'sy', 'cx', 'cy'] as const;
 
@@ -92,20 +93,33 @@ export function MapCanvas(p: Props) {
     };
     visit(r);
     const boxes: [number, number, number, number][] = list.map(({ q }) => { const c = (q.depth ? 45 : 53) * q.s * k, sx = q.x * k + x, sy = q.y * k + y; return [sx - c, sy - c, sx + c, sy + c]; });
+    // Names keep clear of the line of help at the bottom.
+    const note = svg.current?.parentElement?.querySelector('[data-note]')?.getBoundingClientRect(), own = svg.current?.getBoundingClientRect();
+    if (note?.width && own) boxes.push([note.left - own.left, note.top - own.top, note.right - own.left, note.bottom - own.top]);
     const hinted = l.get(current.current.hint);
-    let spot: Side = 'u';
-    if (hinted) {
-      const sx = hinted.x * k + x, sy = hinted.y * k + y, c = 45 * hinted.s * k, half = Math.max(30, current.current.hintText.length * 4.5 + 10);
-      const at: Record<Side, [number, number, number, number]> = { u: [sx - half, sy - c - 34, sx + half, sy - c], l: [sx - c - 10 - half * 2, sy - 14, sx - c, sy + 14], r: [sx + c, sy - 14, sx + c + 10 + half * 2, sy + 14], d: [sx - half, sy + c, sx + half, sy + c + 34] };
+    let spot: Spot | undefined;
+    /** The "next" bubble goes where it hides least, if need be beyond the name of its own skill. */
+    const placeBubble = () => {
+      if (!hinted) return;
+      const named = pt === 'hive' ? undefined : names.get(current.current.hint);
+      const sx = hinted.x * k + x, sy = hinted.y * k + y, z = hinted.s * k, c = 45 * z, half = Math.max(30, current.current.hintText.length * 4.5 + 10);
+      const wide = named ? Math.max(...named.lines.map((t) => t.length)) * named.fs * z * 0.57 + 4 : 0, tall = named ? named.lines.length * named.fs * z * 1.12 + 2 : 0;
+      const gap = (side: Side) => (named?.side !== side ? 0 : side === 'l' || side === 'r' ? wide : tall);
+      const at = (side: Side): [number, number, number, number] => {
+        const g = c + gap(side);
+        return side === 'u' ? [sx - half, sy - g - 34, sx + half, sy - g] : side === 'd' ? [sx - half, sy + g, sx + half, sy + g + 34] : side === 'l' ? [sx - g - 10 - half * 2, sy - 14, sx - g, sy + 14] : [sx + g, sy - 14, sx + g + 10 + half * 2, sy + 14];
+      };
       const covered = (b: number[]) => boxes.reduce((sum, o) => sum + Math.max(0, Math.min(b[2]!, o[2]) - Math.max(b[0]!, o[0])) * Math.max(0, Math.min(b[3]!, o[3]) - Math.max(b[1]!, o[1])), 0);
       // Above is the usual place; another side has to be clearly better.
-      let least = covered(at.u) - 60;
-      for (const side of ['l', 'r', 'd'] as const) { const n = covered(at[side]); if (n < least) { least = n; spot = side; } }
-      boxes.push(at[spot]);
-    }
+      let side: Side = 'u', least = covered(at('u')) - 60;
+      for (const o of ['l', 'r', 'd'] as const) { const n = covered(at(o)); if (n < least) { least = n; side = o; } }
+      boxes.push(at(side));
+      spot = { side, gap: Math.round(gap(side) / z) };
+    };
     const free = (b: readonly number[]) => boxes.every((o) => b[0]! >= o[2] || b[2]! <= o[0] || b[1]! >= o[3] || b[3]! <= o[1]);
     const names = new Map<string, Name>();
     for (const { n, q } of [...list].sort((a, b) => Number(b.n.id === current.current.hint) - Number(a.n.id === current.current.hint) || a.q.depth - b.q.depth || b.q.s - a.q.s)) {
+      if (!spot && n.id !== current.current.hint) placeBubble();
       const z = q.s * k, title = tx(m.nodes[n.id]!.title, lg);
       if (z < 0.22) continue;
       const px = q.depth === 0 ? 18 : q.depth === 1 ? Math.min(16, Math.max(12.5, 17 * z)) : Math.min(15, Math.max(11.5, 19 * z));
@@ -391,7 +405,7 @@ export function MapCanvas(p: Props) {
 
 const CHECK = 'M-14 1L-4 11L15 -11', LOCK = 'M-11 -2h22v15h-22zM-7 -2v-5a7 7 0 0 1 14 0v5', PLAY = 'M-7 -11L12 0L-7 11z', AGAIN = 'M13 -4A14 14 0 1 0 14 5M14 -13v9h-9';
 interface BubbleProps {
-  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; on: boolean; hint: string; hintK: number; spot: Side | undefined; aria: string;
+  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; on: boolean; hint: string; hintK: number; spot: Spot | undefined; aria: string;
   register: Map<string, SVGGElement>; click(id: string, e: React.MouseEvent): void; press(e: React.KeyboardEvent, id: string): void;
 }
 const same = (a?: Name, b?: Name) => a === b || (!!a && !!b && a.side === b.side && Math.abs((a.dx ?? 0) - (b.dx ?? 0)) < 0.5 && Math.abs(a.fs - b.fs) < 0.3 && a.lines.join() === b.lines.join());
@@ -419,11 +433,11 @@ const Bubble = memo(function Bubble(b: BubbleProps) {
         {n && <text className="name" fontSize={n.fs} strokeWidth={n.fs * 0.32} textAnchor={n.side === 'r' ? 'start' : n.side === 'l' ? 'end' : 'middle'}>{n.lines.map((l, i) => <tspan key={i} x={x} y={base! + i * n.fs * 1.08}>{l}</tspan>)}</text>}
       </g>
       {b.hint && <g transform={(() => {
-        const wide = b.hint.length * 6.6 + 14;
-        return b.spot === 'd' ? `translate(0 ${y + r + 14}) scale(${b.hintK}) translate(0 30)` : b.spot === 'l' ? `translate(${-r - 12} ${y}) scale(${b.hintK}) translate(${-wide - 10} 2)`
-          : b.spot === 'r' ? `translate(${r + 12} ${y}) scale(${b.hintK}) translate(${wide + 10} 2)` : `translate(0 ${y - r - 12}) scale(${b.hintK}) translate(0 -26)`;
+        const wide = b.hint.length * 6.6 + 14, side = b.spot?.side, gap = b.spot?.gap ?? 0;
+        return side === 'd' ? `translate(0 ${y + r + 14 + gap}) scale(${b.hintK}) translate(0 30)` : side === 'l' ? `translate(${-r - 12 - gap} ${y}) scale(${b.hintK}) translate(${-wide - 10} 2)`
+          : side === 'r' ? `translate(${r + 12 + gap} ${y}) scale(${b.hintK}) translate(${wide + 10} 2)` : `translate(0 ${y - r - 12 - gap}) scale(${b.hintK}) translate(0 -26)`;
       })()} pointerEvents="none"><g className="bob"><rect x={-b.hint.length * 6.6 - 14} y={-20} width={b.hint.length * 13.2 + 28} height={36} rx={12} fill="var(--ink)" />
-        <path d={b.spot === 'd' ? 'M-8 -18L0 -28L8 -18z' : b.spot === 'l' ? `M${b.hint.length * 6.6 + 13} -10l10 8-10 8z` : b.spot === 'r' ? `M${-b.hint.length * 6.6 - 13} -10l-10 8 10 8z` : 'M-8 14L0 24L8 14z'} fill="var(--ink)" /><text textAnchor="middle" y={5} fontSize={19} fontWeight={900} fill="var(--bg)">{b.hint}</text></g></g>}
+        <path d={b.spot?.side === 'd' ? 'M-8 -18L0 -28L8 -18z' : b.spot?.side === 'l' ? `M${b.hint.length * 6.6 + 13} -10l10 8-10 8z` : b.spot?.side === 'r' ? `M${-b.hint.length * 6.6 - 13} -10l-10 8 10 8z` : 'M-8 14L0 24L8 14z'} fill="var(--ink)" /><text textAnchor="middle" y={5} fontSize={19} fontWeight={900} fill="var(--bg)">{b.hint}</text></g></g>}
     </g>
   );
-}, (a, b) => a.id === b.id && a.hue === b.hue && a.pct === b.pct && a.status === b.status && a.crowns === b.crowns && a.branch === b.branch && a.hidden === b.hidden && a.hex === b.hex && a.on === b.on && a.hint === b.hint && a.hintK === b.hintK && a.spot === b.spot && a.aria === b.aria && a.click === b.click && a.press === b.press && same(a.name, b.name));
+}, (a, b) => a.id === b.id && a.hue === b.hue && a.pct === b.pct && a.status === b.status && a.crowns === b.crowns && a.branch === b.branch && a.hidden === b.hidden && a.hex === b.hex && a.on === b.on && a.hint === b.hint && a.hintK === b.hintK && a.spot?.side === b.spot?.side && a.spot?.gap === b.spot?.gap && a.aria === b.aria && a.click === b.click && a.press === b.press && same(a.name, b.name));

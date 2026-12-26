@@ -44,7 +44,7 @@ Supabase'de **Authentication > URL Configuration**:
 
 ## 5. Adres ve anahtar
 
-Supabase'de **Settings > API Keys**. Bu iki değeri iki yere yaz: bilgisayardaki `.env` dosyasına ve Netlify'da **Project configuration > Environment variables** sayfasına.
+Supabase'de **Settings > API Keys**. Bu iki değeri iki yere yaz: bilgisayardaki `.env` dosyasına ve Netlify'da **Project configuration > Environment variables** sayfasına. Netlify'a yalnızca bu ikisini ekle ve **Contains secret values** kutusunu işaretleme; ikisi de herkese açık değerlerdir. `.env` dosyasının tamamını yükleme: AI anahtarları orada işe yaramaz ve derleme "Secrets scanning found secrets in build" hatasıyla durur.
 
 ```
 VITE_SUPABASE_URL=https://<proje>.supabase.co
