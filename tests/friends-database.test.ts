@@ -78,3 +78,17 @@ it('an open profile is there for everyone, and an account takes everything of it
   expect(await fn(null, `see_profile('aysel')`)).toBeNull();
   expect(await page(B)).toMatchObject({ people: [], gifts: [] });
 });
+
+it('the site AI: sixty uses a day for each person, none without an account, and nobody reads the counter', async () => {
+  const X = id('e'), Y = id('f');
+  await db.exec(`insert into auth.users values ('${X}'), ('${Y}')`);
+  await expect(fn(null, 'ai_take()')).rejects.toThrow();
+  for (let i = 0; i < 60; i++) expect(await fn(X, 'ai_take()')).toBe(true);
+  expect(await fn(X, 'ai_take()')).toBe(false);
+  expect(await fn(Y, 'ai_take()')).toBe(true);
+  await expect(as(X, 'select * from ai_uses')).rejects.toThrow(/permission denied/);
+  await db.exec("update ai_uses set day = day - 1");
+  expect(await fn(X, 'ai_take()')).toBe(true);
+  await db.exec(`update ai_uses set uses = 1500 where user_id = '${X}' and day = (now() at time zone 'Asia/Baku')::date`);
+  expect(await fn(Y, 'ai_take()')).toBe(false);
+});

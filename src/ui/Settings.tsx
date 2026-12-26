@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { LANGS, useT, type Key } from '../i18n/index.ts';
 import type { Lang } from '../domain/types.ts';
-import { HOSTED, useAi } from '../lib/api.ts';
+import { HOSTED, useAi, useAiDoor, useSiteAi } from '../lib/api.ts';
 import { installed, isIos, giveFile, useInstall } from '../lib/device.ts';
 import { play } from '../lib/sound.ts';
 import { useStore, type Settings as S } from '../store/store.ts';
@@ -19,7 +19,7 @@ const Row = ({ title, children }: { title: string; children: ReactNode }) => (
 export function Settings() {
   const { t } = useT();
   const { settings: s, set, exportData, importData, wipe } = useStore();
-  const ai = useAi();
+  const ai = useAi(), door = useAiDoor(), site = useSiteAi();
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Key>(), [asking, setAsking] = useState(false);
   const install = useInstall();
@@ -34,7 +34,7 @@ export function Settings() {
       <Row title={t('sound')}><label className="flex items-center gap-3 pt-1.5"><input type="checkbox" checked={s.sound} onChange={(e) => set({ sound: e.target.checked })} />{t('sound')}</label>
         {s.sound && <div className="mt-4 flex flex-col gap-4"><Choice<S['soundStyle']> label={t('soundStyle')} value={s.soundStyle} options={[['glass', t('glass')], ['soft', t('soft')], ['click', t('click')]]} onChange={(soundStyle) => { set({ soundStyle }); play('complete'); }} />
           <label className="flex items-center gap-4"><span className="shrink-0">{t('volume')}</span><input type="range" min={0} max={1} step={0.05} value={s.volume} className="flex-1" onChange={(e) => set({ volume: Number(e.target.value) })} /><button type="button" className="key small" onClick={() => play('complete')}>{t('tryIt')}</button></label></div>}</Row>
-      <Row title={t('ai')}>{HOSTED ? <AiKeys /> : ai?.length ? <p className="pt-1.5">{t('aiOn', { names: ai.join(', ') })}</p> : ai && <><p className="pt-1.5 font-extrabold">{t('aiOffTitle')}</p><p className="mt-1 text-muted">{t('aiHow')}</p></>}</Row>
+      <Row title={t('ai')}>{HOSTED ? <>{door ? <p className="mb-4 pt-1.5">{t('aiSignIn')}</p> : !!ai?.length && <p className="mb-4 pt-1.5">{t('aiOn', { names: ai.join(', ') })}</p>}{site ? <details><summary className="cursor-pointer font-bold">{t('keyOwn')}</summary><div className="mt-2"><AiKeys /></div></details> : <AiKeys />}</> : ai?.length ? <p className="pt-1.5">{t('aiOn', { names: ai.join(', ') })}</p> : ai && <><p className="pt-1.5 font-extrabold">{t('aiOffTitle')}</p><p className="mt-1 text-muted">{t('aiHow')}</p></>}</Row>
       <Row title={t('install')}>{installed() ? <p className="pt-1.5">{t('installed')}</p> : install ? <button type="button" className="key small" onClick={install}>{t('installIt')}</button> : <p className="pt-1.5 text-muted">{t(isIos() ? 'installIos' : 'installOther')}</p>}</Row>
       <Row title={t('shortcuts')}><dl className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2.5">{KEYS.map(([k, d]) => <div key={k} className="contents"><dt><kbd className="inline-block min-w-11 rounded-lg bg-high px-2.5 py-1 text-center font-sans font-extrabold shadow-[inset_0_-3px_var(--line)]">{k}</kbd></dt><dd>{t(d)}</dd></div>)}</dl></Row>
       <Row title={t('data')}><p className="mb-4 pt-1.5 text-muted">{t('dataHint')}</p>

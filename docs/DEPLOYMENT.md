@@ -6,14 +6,14 @@
 
 ## The public site
 
-`npm run build:hosted` writes plain static files into `dist-hosted/`. AI works there with the visitor's own key, which stays in their browser. Accounts and friends work once Supabase is set up ([HESAP-KURULUMU.md](HESAP-KURULUMU.md)). Until then those pages say so.
+`npm run build:hosted` writes plain static files into `dist-hosted/`. On Netlify the site's own AI keys answer everyone who has an account (`netlify/functions/ai.mts`, counted by `ai_take` in the database). On a host without functions, such as GitHub Pages, AI works with the visitor's own key, which stays in their browser. Accounts and friends work once Supabase is set up ([HESAP-KURULUMU.md](HESAP-KURULUMU.md)). Until then those pages say so.
 
 **GitHub Pages (now).** https://omerttech.github.io/skillexp/. `npm run publish:site` builds and uploads; it needs the GitHub CLI signed in to the account that owns the repository. The repository holds only the built app, not the source.
 
 **Netlify (the new public address).** It builds from the private GitHub repository `OmerTTech/skillexp-app` with the settings in `netlify.toml`. Every push to `main` publishes, after the type check. Setup, once:
 
 1. In Netlify: **Add new project > Import an existing project > GitHub**, allow only `skillexp-app`, name the project, deploy. The build settings are read from the file.
-2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` under **Project configuration > Environment variables** when accounts are set up, then deploy again. Add only these two, and leave **Contains secret values** off: both are public by design. Do not import the whole `.env`. The site has no server, so AI keys do nothing there, and Netlify's secret scan stops the build when an ordinary setting marked as secret (a model name, `PORT`) also appears in the code ("Secrets scanning found secrets in build").
+2. Under **Project configuration > Environment variables** add `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY` and `VITE_TURNSTILE_KEY` with **Contains secret values** off (they are public by design), and `GEMINI_API_KEY_1`… and `GROQ_API_KEY` with it on. Add nothing else from `.env`: values such as model names also stand in the code, and as secrets they make Netlify stop the build. Then deploy again.
 
 Never add the AI keys there. The public site does not use them.
 
@@ -29,4 +29,4 @@ The shared address matters because browsers keep data per address: another proje
 
 ## A server with your own AI key
 
-`createApi` in `server/api.ts` takes a standard `Request` and returns a `Response`, so it fits serverless functions (set `HOST` to the public host name). Add a limit per user first; otherwise strangers will use up your quota.
+`createApi` in `server/api.ts` takes a standard `Request` and returns a `Response`, so it fits other serverless hosts too. Always pass `dailyGate` there; without it strangers would use up the keys.

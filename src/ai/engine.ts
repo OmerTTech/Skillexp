@@ -2,9 +2,12 @@ import { answers, requests, type AiTask } from '../domain/ai-schema.ts';
 import { prompts } from './prompts.ts';
 import { ProviderError, providers, route, type Env, type Provider, type Step } from './providers.ts';
 
-const PER_MINUTE = 15;
 /** One model may take a minute; the whole chain must not keep anyone waiting much longer. */
-const TIMEOUT = 60_000, TOTAL = 110_000, PAUSE = 400;
+const TIMEOUT = 60_000, PAUSE = 400;
+export interface Pace { perMinute: number; total: number; hurry: number }
+const ALONE: Pace = { perMinute: 15, total: 110_000, hurry: 1 };
+/** The public site answers many people at once, and its host stops every request after 60 seconds. */
+export const SHARED: Pace = { perMinute: 60, total: 50_000, hurry: 0.65 };
 /** Silence after which a second model is asked as well, then another every ten seconds. Measured: a map takes about 27 seconds, the rest one to five. */
 const PATIENCE: Record<AiTask, number> = { map: 32_000, expand: 12_000, study: 12_000, review: 15_000, translate: 15_000 };
 
@@ -46,7 +49,7 @@ const fail = (status: number, error: EngineError): Answer => ({ status, body: { 
 const good = (body: object): Answer => ({ status: 200, body });
 
 /** Chooses the model, falls back, checks the answer. The server and the published site (with the visitor's own key) both use it. */
-export function createEngine(env: Env, make: (env: Env) => Provider[] = providers) {
+export function createEngine(env: Env, make: (env: Env) => Provider[] = providers, { perMinute, total, hurry }: Pace = ALONE) {
   const list = make(env);
   const cache = new Map<string, object>();
   const rest = rests();
@@ -66,10 +69,10 @@ export function createEngine(env: Env, make: (env: Env) => Provider[] = provider
 
     const now = Date.now();
     stamps = stamps.filter((t) => now - t < 60_000);
-    if (stamps.length >= PER_MINUTE) return fail(429, 'slow_down');
+    if (stamps.length >= perMinute) return fail(429, 'slow_down');
     stamps.push(now);
 
-    const until = now + TOTAL, reasons = new Set<number>(), over = new AbortController();
+    const until = now + total, reasons = new Set<number>(), over = new AbortController();
     const steps = route(env, list, task).filter(({ provider, model }) => {
       const why = rest.why(provider.name) ?? rest.why(`${provider.name}/${model}`);
       if (why !== undefined) reasons.add(why);
@@ -119,7 +122,7 @@ export function createEngine(env: Env, make: (env: Env) => Provider[] = provider
       if (next && !rest.blocked(next.provider.name)) { const job: Promise<void> = tryModel(next).finally(() => running.delete(job)); running.add(job); }
       if (!running.size) continue;
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const patience = new Promise<void>((r) => { timer = setTimeout(r, !steps.length ? TOTAL : running.size > 1 ? 10_000 : PATIENCE[task]); });
+      const patience = new Promise<void>((r) => { timer = setTimeout(r, !steps.length ? total : running.size > 1 ? 10_000 : PATIENCE[task] * hurry); });
       const all = (async () => { while (!found && running.size) await Promise.race(running); })();
       await Promise.race([all, patience]);
       clearTimeout(timer);

@@ -338,7 +338,7 @@ test('accounts: what the cloud does not have yet waits for its owner when somebo
   test.setTimeout(60_000);
   const me = `leyla-${info.project.name}-${Date.now()}`, other = `rauf-${info.project.name}-${Date.now()}`;
   const cut = () => page.route('**/rest/v1/**', (r) => r.abort()), back = () => page.unroute('**/rest/v1/**');
-  const add = async (name: string) => { await page.goto(`${site}/#/new`); await page.getByRole('button', { name, exact: true }).click(); await expect(page.locator('.node').first()).toBeVisible(); };
+  const add = async (name: string) => { await page.goto(`${site}/#/new`); await page.locator('button[data-hue]').filter({ hasText: name }).click(); await expect(page.locator('.node').first()).toBeVisible(); };
   await start(page, site);
   await add('Guitar');
   await signIn(page, me);
@@ -384,12 +384,15 @@ test('email and password: open an account, sign out from the menu, wrong passwor
   await start(page, site);
   await page.getByRole('button', { name: 'Guitar', exact: true }).click();
   await expect(page.locator('[data-id]').first()).toBeVisible();
+  // Stands in for Cloudflare: answers a moment after it is drawn, with an answer that works once.
+  await page.addInitScript(() => { Object.assign(window, { asked: 0, turnstile: { render(box: HTMLElement, o: { callback(t: string): void }) { (window as unknown as { asked: number }).asked++; box.textContent = 'check'; setTimeout(() => o.callback(`person-${Math.random()}`), 150); return 'w'; }, remove() {} } }); });
   // GitHub and Google lead to the same service; the stand-in shows its own form for both.
   await open(); await door.getByRole('button', { name: 'Sign in with GitHub' }).click();
   await expect(page.getByLabel('Name')).toBeVisible();
   expect(page.url()).toContain('provider=github');
   await page.goto(site);
-  await open(); await go('No account? Create one');
+  await open(); expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(0);
+  await go('No account? Create one');
   await field('Email').fill(mail); await field('Password').fill('short'); await go('Create account');
   await expect(door).toBeVisible();
   await field('Password').fill('first password');
@@ -421,6 +424,19 @@ test('email and password: open an account, sign out from the menu, wrong passwor
   await open(); await field('Email').fill(mail); await field('Password').fill('second password'); await go('Sign in');
   await expect(door).toBeHidden();
   await expect.poll(() => mapsHere(page)).not.toHaveLength(0);
+});
+
+test('AI of the site: no key to add, only an account @phone', async ({ page }, info) => {
+  const errors = await start(page, site);
+  await page.goto(`${site}/#/new`);
+  await expect(page.getByText('Sign in to use the AI. No key needed.')).toBeVisible();
+  await signIn(page, `ai${info.project.name}${info.retry}${Date.now().toString(36)}`.replace(/\W/g, ''));
+  await expect(page.getByText('Use my own key')).toBeVisible();
+  await page.goto(`${site}/#/new`);
+  await page.getByLabel('Subject').fill('Chess');
+  await page.getByRole('button', { name: 'Create my map' }).click();
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('friends: request, shared streak, profile, and a map that is sent and accepted @phone', async ({ browser }, info) => {

@@ -11,7 +11,7 @@ Aşağıda sitenin adresi `https://skillexp.netlify.app/` olarak geçiyor. Netli
 1. https://supabase.com adresinde hesap aç, **New project** de. Bölge olarak Avrupa'yı seç (ör. Frankfurt).
 2. Proje açılınca sol menüden **SQL Editor** sayfasına gir.
 3. `supabase/migrations/20261227000000_accounts.sql` dosyasının tamamını yapıştır, **Run** de.
-4. Aynısını `supabase/migrations/20261227010000_friends.sql` için yap. Sıra önemli: önce accounts, sonra friends.
+4. Aynısını sırayla `supabase/migrations/20261227010000_friends.sql` ve `supabase/migrations/20261227020000_ai_uses.sql` için yap. Sonuncusu sitedeki AI'ın günlük sayacıdır; o olmadan sitede AI cevap vermez.
 
 ## 2. Google ile giriş
 
@@ -68,9 +68,29 @@ Site büyümeden önce bir posta hesabı bağla ve **Confirm email** ayarını a
 
 Kendi posta hesabını bağlayınca başlangıç sınırı saatte 30 e-postadır, **Authentication > Rate Limits** sayfasından yükseltilir. Kendi alan adın olunca Gmail yerine Resend veya Brevo gibi bir servis daha uygundur.
 
+### Botlara karşı Cloudflare Turnstile
+
+Sıra önemlidir: site anahtarı yayına çıkmadan Supabase'deki ayarı açarsan e-postayla giriş durur.
+
+1. https://dash.cloudflare.com/?to=/:account/turnstile sayfasında **Add widget** de. Ad `Skillexp`, **Hostname management** listesine `omerttech.github.io`, Netlify adresin ve `localhost` (başında `https://` olmadan), **Widget mode** `Managed`. **Create** de.
+2. **Site key** değerini `.env` dosyasında `VITE_TURNSTILE_KEY=` satırına ve Netlify'da aynı adlı değişkene yaz. Bu değer herkese açıktır, Netlify'da gizli olarak işaretleme.
+3. Siteyi yeniden yayınla ve giriş penceresinde bir şey yazınca kontrolün göründüğüne bak.
+4. https://supabase.com/dashboard/project/_/auth/protection sayfasında **Enable CAPTCHA protection** seçeneğini aç, **Turnstile** seç, **Secret key** değerini yapıştır, **Save** de. Secret key başka hiçbir yere yazılmaz.
+
 ## 5. Adres ve anahtar
 
-Supabase'de **Settings > API Keys**. Bu iki değeri iki yere yaz: bilgisayardaki `.env` dosyasına ve Netlify'da **Project configuration > Environment variables** sayfasına. Netlify'a yalnızca bu ikisini ekle ve **Contains secret values** kutusunu işaretleme; ikisi de herkese açık değerlerdir. `.env` dosyasının tamamını yükleme: AI anahtarları orada işe yaramaz ve derleme "Secrets scanning found secrets in build" hatasıyla durur.
+Supabase'de **Settings > API Keys**. Aşağıdaki değerleri bilgisayardaki `.env` dosyasına ve Netlify'da **Project configuration > Environment variables** sayfasına yaz.
+
+Netlify'da iki tür değişken var, karıştırma:
+
+| Değişken | Contains secret values |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`, `VITE_TURNSTILE_KEY` | **Kapalı.** Bunlar herkese açıktır, sitenin içinde görünür |
+| `GEMINI_API_KEY_1` … `GEMINI_API_KEY_12`, `GROQ_API_KEY` | **Açık.** Yalnızca sunucudaki işlev okur, tarayıcıya gitmez |
+
+Başka hiçbir şey ekleme. `AI_MAP`, `AI_REVIEW`, `GEMINI_MODEL`, `PORT` gibi ayarların varsayılanı kodda vardır; gizli olarak eklenirse Netlify onları kodda bulup yayını durdurur.
+
+Sitedeki AI yalnızca giriş yapmış kişilere cevap verir: kişi başı günde 60, bütün site için günde 1500 istek. Sayılar `ai_uses.sql` içindeki `ai_take` işlevindedir.
 
 ```
 VITE_SUPABASE_URL=https://<proje>.supabase.co

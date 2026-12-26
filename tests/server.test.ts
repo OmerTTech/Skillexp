@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from '../server/api.ts';
+import { dailyGate } from '../server/gate.ts';
 import { createEngine, extractJson } from '../src/ai/engine.ts';
 import { cleanKey } from '../src/lib/keys.ts';
 import { checkKey, ProviderError, providers, route, type Provider } from '../src/ai/providers.ts';
@@ -164,5 +165,28 @@ describe('a key added on the published site', () => {
     delete (AbortSignal as { any?: unknown }).any;
     try { expect(await createEngine({}, () => [fake('a', async () => good)]).run('map', ask)).toMatchObject({ status: 200, body: { title: 'Chess' } }); }
     finally { Object.defineProperty(AbortSignal, 'any', any); }
+  });
+});
+
+describe('AI of the public site', () => {
+  const env = { VITE_SUPABASE_URL: 'https://db.test', VITE_SUPABASE_KEY: 'sb_publishable_x' }, me = { authorization: 'Bearer token' };
+  const site = (db: () => Response | Promise<Response>, call = vi.fn(async () => good)) => { vi.stubGlobal('fetch', vi.fn(db)); return { call, api: createApi(env, () => [fake('a', call)], dailyGate(env)) }; };
+  const from = (headers: Record<string, string>) => new Request('https://site.test/api/ai/map', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(ask) });
+  it('answers people with an account, on any host name', async () => {
+    const { api, call } = site(() => Response.json(true));
+    expect(await result(await api(from({ ...me, origin: 'https://site.test' })))).toEqual([200, 'ok']);
+    expect(call).toHaveBeenCalledOnce();
+  });
+  it('never asks a model for a stranger, a used up day, another website, or when the counter is out of order', async () => {
+    silent();
+    const cases: [Record<string, string>, () => Response | Promise<Response>, [number, string]][] = [
+      [{}, () => Response.json(true), [401, 'sign_in']],
+      [me, () => new Response('{}', { status: 401 }), [401, 'sign_in']],
+      [me, () => Response.json(false), [429, 'day_used']],
+      [{ ...me, origin: 'https://evil.test' }, () => Response.json(true), [403, 'forbidden']],
+      [me, () => new Response('{}', { status: 404 }), [503, 'ai_failed']],
+      [me, () => Promise.reject(new Error('down')), [503, 'ai_failed']],
+    ];
+    for (const [headers, db, wanted] of cases) { const { api, call } = site(db); expect(await result(await api(from(headers)))).toEqual(wanted); expect(call).not.toHaveBeenCalled(); }
   });
 });

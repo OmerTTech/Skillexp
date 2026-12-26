@@ -45,6 +45,8 @@ async function rest(token: string, path: string, init: RequestInit = {}): Promis
 }
 /** Why a request to the friends service was turned down, in one word from the database. */
 export class CloudError extends Error {}
+/** Proof of who is asking, for the AI of the public site. */
+export const bearer = async (): Promise<Record<string, string>> => { const s = useAccount.getState().state === 'out' ? null : await session(); return s ? { authorization: `Bearer ${s.access_token}` } : {}; };
 /** Calls one of the functions in the database. Someone who is not signed in may only look at open profiles. */
 export async function rpc(name: string, args: object = {}): Promise<unknown> {
   const s = useAccount.getState().state === 'out' ? null : await session();
@@ -159,30 +161,28 @@ export async function services(): Promise<(LoginService | 'email')[]> {
   return (['google', 'github', 'email'] as const).filter((s) => external?.[s]);
 }
 /** What went wrong, as the last part of a text key. */
-export type LoginProblem = 'bad' | 'taken' | 'weak' | 'wait' | 'refused' | 'failed' | 'wrong';
-const problemOf = (e: { status?: number | undefined; code?: string | undefined }): LoginProblem => e.status === 429 ? 'wait'
+export type LoginProblem = 'bad' | 'taken' | 'weak' | 'wait' | 'refused' | 'failed' | 'wrong' | 'unconfirmed' | 'human';
+const problemOf = (e: { status?: number | undefined; code?: string | undefined }): LoginProblem => e.status === 429 ? 'wait' : e.code === 'captcha_failed' ? 'human' : e.code === 'email_not_confirmed' ? 'unconfirmed'
   : e.code === 'invalid_credentials' ? 'bad' : e.code === 'user_already_exists' || e.code === 'email_exists' ? 'taken' : e.code === 'weak_password' ? 'weak'
   // Supabase writes only to the owner's own team until the owner connects a mail service.
   : e.code === 'email_address_not_authorized' || e.code === 'email_address_invalid' ? 'refused' : 'failed';
 /** Signs in, or opens an account. "confirm" means the address has to be confirmed first with a code from an email, if the owner asks for that. */
-export async function withPassword(email: string, password: string, fresh: boolean): Promise<LoginProblem | 'confirm' | 'done'> {
+export async function withPassword(email: string, password: string, fresh: boolean, captchaToken?: string): Promise<LoginProblem | 'confirm' | 'done'> {
   await flushNow();
-  const a = await auth(), emailRedirectTo = location.origin + location.pathname;
+  const a = await auth(), human = captchaToken ? { captchaToken } : {};
   if (!fresh) {
-    const { error } = await a.signInWithPassword({ email, password });
-    if (error?.code !== 'email_not_confirmed') return error ? problemOf(error) : 'done';
-    const again = await a.resend({ type: 'signup', email, options: { emailRedirectTo } });
-    return again.error ? problemOf(again.error) : 'confirm';
+    const { error } = await a.signInWithPassword({ email, password, options: human });
+    return error ? problemOf(error) : 'done';
   }
-  const { data, error } = await a.signUp({ email, password, options: { emailRedirectTo } });
+  const { data, error } = await a.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, ...human } });
   if (error) return problemOf(error);
   if (data.session) return 'done';
   // With confirmation on, Supabase answers for a known address with a made-up person who has no identities.
   return data.user?.identities?.length === 0 ? 'taken' : 'confirm';
 }
 /** For a forgotten password: a code by email. Does not tell whether the address has an account. */
-export async function sendCode(email: string): Promise<LoginProblem | 'sent'> {
-  const { error } = await (await auth()).signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+export async function sendCode(email: string, captchaToken?: string): Promise<LoginProblem | 'sent'> {
+  const { error } = await (await auth()).signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname, ...(captchaToken ? { captchaToken } : {}) } });
   return !error || error.code === 'otp_disabled' || error.code === 'user_not_found' ? 'sent' : problemOf(error);
 }
 /** Signs in with the code from the email and, for a forgotten password, sets the new one. */

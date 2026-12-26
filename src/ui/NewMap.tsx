@@ -6,7 +6,7 @@ import { createMap, LEVEL_SETS, parseLevels, tx, type Proposal } from '../domain
 import { ALL_LANGS } from '../domain/languages.ts';
 import type { Lang, Text } from '../domain/types.ts';
 import { LANGS, numberText, useT } from '../i18n/index.ts';
-import { ask, HOSTED, problemOf, useAi } from '../lib/api.ts';
+import { ask, HOSTED, problemOf, useAi, useAiDoor } from '../lib/api.ts';
 import { DocError, MAX_FILES, readDocument, type DocProblem } from '../lib/docs.ts';
 import { keepStorage } from '../lib/device.ts';
 import { go } from '../lib/route.ts';
@@ -29,7 +29,7 @@ const Step = ({ n, title, text, children }: { n: number; title: string; text: st
 
 export function NewMap({ first }: { first: boolean }) {
   const { t, name, lang } = useT();
-  const ai = useAi();
+  const ai = useAi(), door = useAiDoor();
   const [subject, setSubject] = useState(''), [goal, setGoal] = useState(''), [known, setKnown] = useState(''), [outline, setOutline] = useState('');
   const [mode, setMode] = useState<LevelMode>('auto'), [custom, setCustom] = useState('');
   const [docs, setDocs] = useState<Doc[]>([]), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -125,7 +125,7 @@ export function NewMap({ first }: { first: boolean }) {
             {!material && <button type="button" className="key" disabled={busy || !subject.trim()} onClick={() => finish(createMap({ title: subject.trim(), levels, lang, source: 'user', ...extra }, []))}>{t('createEmpty')}</button>}
           </div>
           {busy && <p role="status" className="text-muted">{t('creatingHint')}</p>}
-          {on ? <p className="text-sm text-muted">{t('consentNote', { name: service })}</p> : ai && <p className="rounded-2xl bg-raise p-4"><strong>{t('aiOffTitle')}.</strong> {t(HOSTED ? 'aiHosted' : 'aiOffHint')}{HOSTED && <a className="key small mt-3 flex w-fit" href="#/settings">{t('keyAdd')}</a>}</p>}
+          {on ? <p className="text-sm text-muted">{t('consentNote', { name: service })}</p> : ai && <p className="rounded-2xl bg-raise p-4"><strong>{t('aiOffTitle')}.</strong> {t(door ? 'aiSignIn' : HOSTED ? 'aiHosted' : 'aiOffHint')}{HOSTED && <a className="key small mt-3 flex w-fit" href="#/settings">{t(door ? 'signIn' : 'keyAdd')}</a>}</p>}
         </form>
         <section><h2 className="text-xl">{t('readyMaps')}</h2><p className="mb-4 text-sm text-muted">{t('readyMapsHint')}</p>
           <div className="flex flex-col gap-3">{LIBRARY.map((e, i) => <button key={e.id} type="button" data-hue={i} className="flex items-center gap-4 rounded-2xl bg-(--hue) px-5 py-4 text-left text-lg font-extrabold text-(--face-ink) shadow-[0_5px_var(--deep)] transition active:translate-y-1 active:shadow-none" onClick={() => finish(fromLibrary(e.id, lang, extra))}>{name(e.title)}</button>)}</div></section>

@@ -3,7 +3,7 @@ import { emptyProgress, LEVEL_PASS, type MapEval } from '../domain/progress.ts';
 import { ancestorsOf, childrenOf, sameTitle } from '../domain/tree.ts';
 import type { EvidenceKind, SkillMap, SkillNode } from '../domain/types.ts';
 import { hoursText, percent, useT, type Key } from '../i18n/index.ts';
-import { HOSTED } from '../lib/api.ts';
+import { HOSTED, useAiDoor } from '../lib/api.ts';
 import { researchLinks } from '../lib/research.ts';
 import { go } from '../lib/route.ts';
 import { play } from '../lib/sound.ts';
@@ -18,7 +18,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
 }) {
   const { t, name, lang } = useT();
   const [noAi, setNoAi] = useState(false);
-  const s = useStore.getState();
+  const s = useStore.getState(), door = useAiDoor();
   const p = useStore((x) => x.progress[map.id]?.[node.id]) ?? emptyProgress();
   const e = ev.nodes.get(node.id)!;
   const kids = childrenOf(map, node.id);
@@ -73,7 +73,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
       <section><h3 className="mb-2">{t('branches')}</h3>
         {kids.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{kids.slice(0, 40).map((k) => <button key={k.id} type="button" className="key small" onClick={() => onSelect(k.id)}>{name(k.title)}{ev.nodes.get(k.id)!.crowns > 0 && <Icon name="check" size={16} />}</button>)}</div>}
         <button type="button" className="key small go" disabled={!!assist.busy} onClick={() => { if (assist.on) void assist.grow(node); else setNoAi(true); }}><Icon name="branch" size={18} />{growing ? t('growing') : t('grow')}</button>
-        {noAi && !assist.on && <div role="status" className="mt-3 rounded-xl bg-bg p-3.5"><p className="mb-3 text-sm">{t(HOSTED ? 'growNeedsKey' : 'growOffline')}</p><a className="key small" href="#/settings">{t(HOSTED ? 'keyAdd' : 'settings')}</a></div>}
+        {noAi && !assist.on && <div role="status" className="mt-3 rounded-xl bg-bg p-3.5"><p className="mb-3 text-sm">{t(door ? 'aiSignIn' : HOSTED ? 'growNeedsKey' : 'growOffline')}</p><a className="key small" href="#/settings">{t(door ? 'signIn' : HOSTED ? 'keyAdd' : 'settings')}</a></div>}
         {node.leaf && !kids.length && <p className="mt-2 text-sm text-muted">{t('leafNote')}</p>}
         {assist.problem && <p role="alert" className="mt-2 text-warn">{t(`ai_${assist.problem}`)}</p>}
         <AddChild key={node.id} onAdd={(title) => s.grow(map.id, node.id, [{ title, level: node.level }], 'user')} />

@@ -9,6 +9,7 @@ await db.exec(`create role anon; create role authenticated; create schema auth; 
   grant usage on schema auth, public to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;`);
 for (const f of readdirSync('supabase/migrations').sort()) await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'));
 
+const spent = new Set<string>();
 const passwords = new Map<string, string>();
 const codes = new Map<string, { id: string; name: string; challenge: string }>();
 const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString('base64url');
@@ -39,6 +40,12 @@ createServer((req, res) => {
         codes.set(code, { id: user!.id, name, challenge: q.get('code_challenge')! });
         const back = new URL(q.get('redirect_to')!); back.searchParams.set('code', code);
         res.writeHead(302, { location: back.href }); return res.end();
+      }
+      const guarded = url.pathname === '/auth/v1/signup' || url.pathname === '/auth/v1/otp' || (url.pathname === '/auth/v1/token' && q.get('grant_type') === 'password');
+      if (guarded) {
+        const answer = (body.gotrue_meta_security as { captcha_token?: string } | undefined)?.captcha_token ?? '';
+        if (!answer.startsWith('person-') || spent.has(answer)) return send(400, { error_code: 'captcha_failed', msg: 'captcha protection: request disallowed' });
+        spent.add(answer);
       }
       const mail = String(body.email ?? ''), person = mail.split('@')[0]!;
       const known = async (name: string) => (await db.query<{ id: string }>('select id from auth.users where name = $1', [name])).rows[0]?.id;

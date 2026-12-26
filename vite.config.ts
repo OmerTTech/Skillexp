@@ -28,12 +28,12 @@ const offline = (): Plugin => ({
 });
 
 /** Static hosts such as GitHub Pages send no security headers, so the policy travels inside the page. */
-const policy = (accounts: string): Plugin => ({
+const policy = (accounts: string, human: boolean): Plugin => ({
   name: 'skillexp-policy',
   apply: 'build',
   transformIndexHtml: () => process.env.VITE_HOSTED !== '1' ? [] : [{
     tag: 'meta', injectTo: 'head-prepend',
-    attrs: { 'http-equiv': 'content-security-policy', content: `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com${accounts}; base-uri 'none'` },
+    attrs: { 'http-equiv': 'content-security-policy', content: `default-src 'self'; ${human ? "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; " : ''}style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com${accounts}; base-uri 'none'` },
   }],
 });
 
@@ -47,7 +47,7 @@ function accountService(env: Record<string, string>): string {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), api(loadEnv(mode, process.cwd(), '')), offline(), policy(accountService(loadEnv(mode, process.cwd(), 'VITE_')))],
+  plugins: [react(), tailwindcss(), api(loadEnv(mode, process.cwd(), '')), offline(), policy(accountService(loadEnv(mode, process.cwd(), 'VITE_')), !!loadEnv(mode, process.cwd(), 'VITE_').VITE_TURNSTILE_KEY)],
   server: { host: '127.0.0.1', port: 5173 },
   // Relative addresses, so the same build works at the root of a site and in a folder of one.
   base: './',

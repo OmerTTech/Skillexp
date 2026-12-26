@@ -18,7 +18,8 @@ const TYPES: Record<string, string> = {
 };
 /** The account service, when one is set up. The page may talk to nothing else. */
 const accounts = URL.canParse(process.env.VITE_SUPABASE_URL ?? '') ? ` ${new URL(process.env.VITE_SUPABASE_URL!).origin}` : '';
-const CSP = `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'${accounts}; frame-ancestors 'none'; base-uri 'none'`;
+const human = process.env.VITE_TURNSTILE_KEY ? "script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; " : '';
+const CSP = `default-src 'self'; ${human}style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'${accounts}; frame-ancestors 'none'; base-uri 'none'`;
 const api = nodeApi(process.env);
 const port = Number(process.env.PORT) || 4870;
 const host = process.env.HOST || '127.0.0.1';

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useT } from '../i18n/index.ts';
 import { deleteAccount, enterCode, sendCode, services, setPassword, signIn, signOut, useAccount, withPassword, type LoginProblem, type LoginService } from '../sync/account.ts';
 import { Dialog, Icon } from './bits.tsx';
+import { Human, HUMAN_CHECK } from './Human.tsx';
 
 const NAMES: Record<LoginService, string> = { google: 'Google', github: 'GitHub' };
 
@@ -60,29 +61,34 @@ function EmailLogin({ first }: { first: boolean }) {
   const { t } = useT();
   const [step, setStep] = useState<'in' | 'up' | 'forgot' | 'confirm' | 'renew'>('in');
   const [email, setEmail] = useState(''), [password, setPass] = useState(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [problem, setProblem] = useState<LoginProblem>();
+  // The check is loaded only when somebody starts to fill in the form.
+  const [awake, setAwake] = useState(false), [token, setToken] = useState<string>(), [tries, setTries] = useState(0);
   const turn = (to: typeof step) => { setStep(to); setProblem(undefined); setCode(''); setPass(''); };
   const letter = step === 'confirm' || step === 'renew', address = email.trim();
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setProblem(undefined);
     try {
-      const answer = letter ? await enterCode(address, code.replace(/\s/g, ''), step === 'renew' ? password : undefined) : step === 'forgot' ? await sendCode(address) : await withPassword(address, password, step === 'up');
+      const answer = letter ? await enterCode(address, code.replace(/\s/g, ''), step === 'renew' ? password : undefined) : step === 'forgot' ? await sendCode(address, token) : await withPassword(address, password, step === 'up', token);
+      if (answer === 'unconfirmed') turn('forgot');
       if (answer === 'sent') turn('renew'); else if (answer === 'confirm') turn('confirm'); else if (answer !== 'done') setProblem(answer);
     } catch { setProblem('failed'); }
-    setBusy(false);
+    setBusy(false); setToken(undefined); setTries((n) => n + 1);
   };
   return (
-    <form onSubmit={(e) => void submit(e)} className="mb-4 flex max-w-md flex-col gap-3">
+    <form onSubmit={(e) => void submit(e)} onChange={() => setAwake(true)} className="mb-4 flex max-w-md flex-col gap-3">
       {!first && <p className="text-muted">{t('mailOr')}</p>}
       {letter ? <p role="status">{t('mailSent', { email: address })}</p>
         : <div><label className="font-bold" htmlFor="mail">{t('mail')}</label><input id="mail" type="email" required autoComplete="email" className="mt-1.5" value={email} onChange={(e) => setEmail(e.target.value)} /></div>}
       {letter && <div><label className="font-bold" htmlFor="mail-code">{t('mailCode')}</label><input id="mail-code" autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[\d\s]{6,14}" className="mt-1.5 !text-xl tabular-nums tracking-widest" value={code} onChange={(e) => setCode(e.target.value)} /></div>}
       {(step === 'in' || step === 'up' || step === 'renew') && <Secret key={step} id="pass" fresh={step !== 'in'} label={t(step === 'renew' ? 'passNew' : 'pass')} value={password} onChange={setPass} />}
       {problem && <p role="alert" className="text-warn">{t(problem === 'failed' ? 'signInFailed' : `mail_${problem}`)}</p>}
-      <button type="submit" className={`key ${first || step !== 'in' ? 'go' : ''}`} disabled={busy}>{t(step === 'up' ? 'signUp' : step === 'forgot' ? 'mailSend' : 'signIn')}</button>
+      <button type="submit" className={`key ${first || step !== 'in' ? 'go' : ''}`} disabled={busy || (HUMAN_CHECK && awake && !letter && !token)}>{t(step === 'up' ? 'signUp' : step === 'forgot' ? 'mailSend' : 'signIn')}</button>
       <div className="flex flex-wrap justify-between gap-x-4">
         <button type="button" className="key quiet !px-0" onClick={() => turn(step === 'in' ? 'up' : 'in')}>{t(step === 'in' ? 'signUpAsk' : step === 'up' ? 'signInAsk' : 'mailBack')}</button>
         {step === 'in' && <button type="button" className="key quiet !px-0" onClick={() => turn('forgot')}>{t('passForgot')}</button>}
       </div>
+      {/* Appears while somebody types, never on a click: the window grows, and a button would slip away from under the pointer. */}
+      {HUMAN_CHECK && awake && !letter && <Human key={tries} onToken={setToken} />}
     </form>
   );
 }
