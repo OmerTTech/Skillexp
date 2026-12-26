@@ -1,0 +1,7 @@
+# Netlify builds the public site from this repository. Headers come from dist-hosted/_headers, written by the build.
+[build]
+  command = "npm run typecheck && npm run build:hosted"
+  publish = "dist-hosted"
+
+[build.environment]
+  NODE_VERSION = "24"

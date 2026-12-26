@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="96 90 1104 764" fill="none">
+  <defs>
+    <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="250" y1="200" x2="640" y2="480"><stop offset=".25" stop-color="#b44dfa"/><stop offset="1" stop-color="#7a3dff"/></linearGradient>
+    <linearGradient id="pe" gradientUnits="userSpaceOnUse" x1="330" y1="455" x2="480" y2="560"><stop offset="0" stop-color="#ff9a5a" stop-opacity="0"/><stop offset="1" stop-color="#e98a5c"/></linearGradient>
+    <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="700" y1="350" x2="860" y2="190"><stop offset="0" stop-color="#0c9fb4"/><stop offset="1" stop-color="#10e3c6"/></linearGradient>
+    <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="680" y1="600" x2="900" y2="720"><stop offset="0" stop-color="#1f62ff"/><stop offset="1" stop-color="#048dff"/></linearGradient>
+    <linearGradient id="o" gradientUnits="userSpaceOnUse" x1="150" y1="640" x2="420" y2="760"><stop offset="0" stop-color="#ff9a38"/><stop offset="1" stop-color="#ffb347"/></linearGradient>
+    <g id="s"><path stroke-linecap="butt" d="M681 417 490 207"/><path d="M490 207C464 178 418 167 367 167 270 167 196 235 196 320 196 385 240 425 300 447L440 497"/></g>
+    <path id="h" d="M690 355 800 230C840 186 885 167 940 167 1020 167 1085 215 1104 288"/>
+    <mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="1300" height="960"><path fill="#fff" d="M0 0h1300v960H0z"/><circle cx="648" cy="472" r="112" fill="#000"/></mask>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1300" height="960"><path fill="#fff" d="M0 0h1300v960H0z"/><use xlink:href="#s" href="#s" stroke="#000" stroke-width="160"/><circle cx="648" cy="472" r="112" fill="#000"/></mask>
+  </defs>
+  <g stroke-width="134" stroke-linecap="round" stroke-linejoin="round">
+    <g mask="url(#gap)"><use href="#h" stroke="url(#t)"/></g>
+    <g transform="rotate(180 648 472)"><g mask="url(#gap)"><use href="#h" stroke="#ffb042"/></g></g>
+    <g mask="url(#hole)"><use href="#s" stroke="url(#p)"/><path d="M300 447 440 497" stroke="url(#pe)"/></g>
+    <g transform="rotate(180 648 472)"><g mask="url(#hole)"><use href="#s" stroke="#048dff"/></g></g>
+  </g>
+  <circle cx="648" cy="472" r="100" fill="#1b2033"/><circle cx="648" cy="472" r="76" fill="#fff"/>
+</svg>

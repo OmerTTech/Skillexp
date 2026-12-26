@@ -1,0 +1,312 @@
+- Diferensial tənliklərin əsasları və Koşi məsələsi {1; 8-12}
+  - Diferensial tənlik anlayışı {1; 2-3}
+    - Adi diferensial tənliklər {1; 1-2}
+    - Xüsusi törəməli diferensial tənliklər {1; 1-2}
+    - Tənliyin tərtibi {1; 1}
+    - Törəməyə nəzərən həll olunmuş tənliklər {1; 1-2}
+    - Diferensial forma {1; 1-2}
+  - Diferensial tənliyin həlləri {1; 2-3}
+    - Ümumi həll {1; 1}
+    - Xüsusi həll {1; 1}
+    - Məxsusi həll {2; 1}
+    - Ümumi inteqral {1; 1}
+    - İnteqral əyriləri {1; 1}
+    - İxtiyari sabitlər {1; 1}
+  - Koşi məsələsi {1; 2-3}
+    - Başlanğıc şərt {1; 1}
+    - Ümumi həldən xüsusi həllə keçid {1; 1}
+    - Həllin varlığı teoremi {2; 1-2}
+    - Həllin yeganəliyi teoremi {2; 1-2}
+    - Varlıq və yeganəlik şərtləri {2; 1-2}
+    - Peano teoremi və yeganəliyin pozulması {3; 1-2}
+  - Tətbiqi diferensial tənliklər {2; 2-3}
+    - Hərəkət qanunu {2; 1}
+    - Radioaktiv parçalanma modeli {2; 1}
+    - Yarımparçalanma dövrü {2; 1}
+    - Nyutonun soyuma qanunu {2; 1}
+    - Elektrik dövrəsi modeli {2; 1}
+    - Əhalinin artım modeli {2; 1}
+    - Nyutonun ikinci qanunu {2; 1}
+  - Praktiki tapşırıqların həlli {3; 2-3}
+    - Koşi məsələlərinin həlli {3; 1-2}
+    - Ümumi həllin tapılması {3; 1}
+    - Başlanğıc şərtin tətbiqi {3; 1}
+    - Nöqtədə funksiyanın qiyməti {3; 1}
+    - Həllin törəmə ilə yoxlanması {3; 1}
+
+- Dəyişənlərinə ayrılan və bircinsli tənliklər {2; 10-15}
+  - Dəyişənlərinə ayrılmış tənliklər {2; 2-3}
+    - Dəyişənlərinə ayrılmış forma {2; 1}
+    - Hər dəyişənə görə inteqrallama {2; 1}
+    - Ümumi inteqralın qurulması {2; 1}
+  - Dəyişənlərinə ayrıla bilən tənliklər {2; 3-4}
+    - Dəyişənlərin ayrılması {2; 1}
+    - Hasillərə ayırma {2; 1}
+    - Hər iki tərəfin inteqrallanması {2; 1}
+    - İtirilmiş həllərin yoxlanması {2; 1}
+    - Eksponensial həllər {2; 1}
+  - Bircinsli funksiyalar {2; 2-3}
+    - Bircinsli funksiyanın tərifi {2; 1}
+    - Bircinslilik dərəcəsi {2; 1}
+    - Eyler eyniliyi {3; 1}
+    - Bircinsli tənliyin əlamətləri {2; 1}
+  - Bircinsli diferensial tənliklər {2; 3-4}
+    - y = zx əvəzləməsi {2; 1}
+    - z dəyişəninin törəməsi {2; 1}
+    - Dəyişənlərin ayrılması {2; 1}
+    - Əvəzləmənin geri qaytarılması {2; 1}
+  - Bircinsliyə gətirilən tənliklər {3; 3-4}
+    - Xətti ifadələrin təhlili {3; 1}
+    - Koordinatların köçürülməsi {3; 1}
+    - İki düz xəttin kəsişməsi {3; 1}
+    - Yeni dəyişənlərin daxil edilməsi {3; 1}
+    - Paralel düz xətlər halı {3; 1}
+  - Praktiki tapşırıqların həlli {3; 2-3}
+    - Dəyişənlərinə ayrılan tənliklər {3; 1}
+    - Bircinsli tənliklər {3; 1}
+    - Əvəzləmə tələb edən tənliklər {3; 1}
+    - Koşi şərtli məsələlər {3; 1}
+
+- Birinci tərtib diferensial tənliklər {1; 12-17}
+  - Xətti diferensial tənliklər {1; 3-4}
+    - Xətti tənliyin tərifi {1; 1}
+    - Bircins xətti tənliklər {1; 1}
+    - Bircins olmayan xətti tənliklər {1; 1}
+    - Standart formaya gətirilmə {1; 1}
+  - Xətti tənliklərin həlli {2; 3-4}
+    - Bircins tənliyin həlli {2; 1}
+    - İnteqrallayıcı vuruq {2; 1}
+    - Ümumi həllin qurulması {2; 1}
+    - Başlanğıc şərtin tətbiqi {2; 1}
+  - Sabitin variasiyası üsulu {2; 2-3}
+    - İxtiyari sabitin əvəz edilməsi {2; 1}
+    - Sabitin törəməsinin tapılması {2; 1}
+    - Bircins olmayan həllin qurulması {2; 1}
+  - Bernulli tənliyi {2; 3-4}
+    - Bernulli tənliyinin tərifi {2; 1}
+    - Bernulli tənliyinin tanınması {2; 1}
+    - Yeni dəyişənə keçid {2; 1}
+    - Xətti tənliyə çevrilmə {2; 1}
+    - Ümumi həllin tapılması {2; 1}
+  - Törəməyə nəzərən həll olunmamış tənliklər {2; 4-5}
+    - p dəyişəninin daxil edilməsi {2; 1}
+    - x dəyişəninin funksiyası halı {3; 1}
+    - y dəyişəninin funksiyası halı {3; 1}
+    - Laqranj tənliyi {3; 1}
+    - Klero tənliyi {3; 1}
+    - Məxsusi həllin tapılması {3; 1}
+  - Praktiki tapşırıqların həlli {3; 2-3}
+    - Birinci tərtib xətti tənliklər {3; 1}
+    - İnteqrallayıcı vuruqla həll {3; 1}
+    - Bernulli tənlikləri {3; 1}
+    - Törəməyə nəzərən həll olunmamış tənliklər {3; 1}
+
+- Tam diferensiallı tənliklər və inteqrallayıcı vuruq {1; 9-13}
+  - Tam diferensiallı tənliklər {1; 3-4}
+    - Tam diferensiallı tənliyin tərifi {1; 1}
+    - M və N funksiyalarının təyin edilməsi {1; 1}
+    - Tam diferensiallılıq şərti {1; 1}
+    - Potensial funksiyanın qurulması {2; 1}
+    - Ümumi inteqralın tapılması {2; 1}
+  - Tam diferensiallılıq yoxlaması {2; 2-3}
+    - Xüsusi törəmələrin hesablanması {2; 1}
+    - Törəmələrin müqayisəsi {2; 1}
+    - Tam diferensiallı olmayan tənliklər {2; 1}
+  - İnteqrallayıcı vuruq {2; 3-4}
+    - İnteqrallayıcı vuruğun tərifi {2; 1}
+    - Δ ifadəsinin hesablanması {2; 1}
+    - μ(x) inteqrallayıcı vuruğu {3; 1}
+    - μ(y) inteqrallayıcı vuruğu {3; 1}
+    - Yeni tənliyin tam diferensiallılığı {3; 1}
+    - Yeni tənliyin inteqrallanması {3; 1}
+  - İnteqrallayıcı vuruğun tətbiqi {3; 2-3}
+    - Yalnız x-dən asılılıq halı {3; 1}
+    - Yalnız y-dən asılılıq halı {3; 1}
+    - İnteqrallayıcı vuruğun yoxlanması {3; 1}
+    - İtirilmiş həllərin yoxlanması {3; 1}
+  - Praktiki tapşırıqların həlli {3; 2-3}
+    - Tam diferensiallı tənliklər {3; 1}
+    - Tam diferensiallılıq şərtinin yoxlanması {3; 1}
+    - İnteqrallayıcı vuruğun tapılması {3; 1}
+    - Ümumi inteqralın qurulması {3; 1}
+
+- Ədədi üsullar və yaxınlaşma metodları {1; 12-16}
+  - Ardıcıl yaxınlaşma üsulu {1; 3-4}
+    - Pikar üsulunun mahiyyəti {1; 1}
+    - Koşi məsələsinin inteqral forması {2; 1}
+    - Sıfırıncı yaxınlaşma {2; 1}
+    - Birinci yaxınlaşma {2; 1}
+    - Sonrakı yaxınlaşmalar {2; 1}
+    - Yaxınlaşmaların müqayisəsi {2; 1}
+  - Eyler üsulu {1; 3-4}
+    - Eyler üsulunun mahiyyəti {1; 1}
+    - Addımın seçilməsi {2; 1}
+    - Düyün nöqtələrinin qurulması {2; 1}
+    - Eyler düsturu {2; 1}
+    - Hesablama cədvəlinin qurulması {2; 1}
+    - Təqribi həllin tapılması {2; 1}
+  - Eyler üsulunun dəqiqliyi {2; 2-3}
+    - Lokal xəta {2; 1}
+    - Qlobal xəta {3; 1}
+    - Addımın xətaya təsiri {2; 1}
+    - Dəqiq həll ilə müqayisə {2; 1}
+  - Runqe–Kutta üsulu {1; 3-4}
+    - Dördüncü dərəcəli üsul {1; 1}
+    - k₁ artımının hesablanması {2; 1}
+    - k₂ artımının hesablanması {2; 1}
+    - k₃ artımının hesablanması {2; 1}
+    - k₄ artımının hesablanması {2; 1}
+    - Çəkili orta düsturu {2; 1}
+    - Yeni yaxınlaşmanın hesablanması {2; 1}
+  - Ədədi üsulların proqramlaşdırılması {2; 3-4}
+    - Eyler alqoritminin proqramlaşdırılması {2; 1}
+    - Runqe–Kutta alqoritminin proqramlaşdırılması {3; 1}
+    - Dövr operatorları ilə hesablama {2; 1}
+    - MATLAB ode45 tətbiqi {3; 1}
+    - Nəticələrin müqayisəsi {2; 1}
+
+- Yüksək tərtibli diferensial tənliklər {1; 14-19}
+  - Yüksək tərtibli tənliklərin əsasları {1; 3-4}
+    - Yüksək tərtib anlayışı {1; 1}
+    - Normal forma {1; 1}
+    - Tərtib və dərəcə fərqi {2; 1}
+    - Xətti yüksək tərtibli tənliklər {2; 1}
+    - Başlanğıc şərtlər {2; 1}
+  - Yüksək tərtibli Koşi məsələsi {2; 2-3}
+    - Başlanğıc qiymətlər sistemi {2; 1}
+    - Ümumi həllin qurulması {2; 1}
+    - İxtiyari sabitlərin təyini {2; 1}
+    - Xüsusi həllin tapılması {2; 1}
+  - Tərtibin aşağı salınması {2; 4-5}
+    - y törəməsinin iştirak etməməsi {2; 1}
+    - y-in iştirak etməməsi {2; 1}
+    - x-in açıq iştirak etməməsi {3; 1}
+    - Yeni dəyişənə keçid {2; 1}
+    - Azaldılmış tənliyin həlli {2; 1}
+    - Əvvəlki dəyişənə qayıdış {2; 1}
+  - Tərtibin aşağı salınmasına aid məsələlər {3; 3-4}
+    - Təkrar inteqrallama {3; 1}
+    - Əvəzləmə ilə həll {3; 1}
+    - Ümumi həllin qurulması {3; 1}
+    - Koşi şərtlərinin tətbiqi {3; 1}
+  - Praktiki tapşırıqların həlli {3; 3-4}
+    - İkinci tərtibli tənliklər {3; 1}
+    - Üçüncü tərtibli tənliklər {3; 1}
+    - Tərtibin azaldılması məsələləri {3; 1}
+    - Ümumi həllin yoxlanması {3; 1}
+
+- Xətti tənliklər, fundamental həllər və xüsusi həllər {1; 20-27}
+  - Xətti diferensial tənliklər nəzəriyyəsi {1; 3-4}
+    - Xətti tənliyin ümumi forması {1; 1}
+    - Bircins tənliklər {1; 1}
+    - Bircins olmayan tənliklər {1; 1}
+    - Xətti diferensial operator {2; 1}
+    - Xətti operatorun xassələri {2; 1}
+  - Xətti asılılıq {1; 3-4}
+    - Xətti asılı funksiyalar {1; 1}
+    - Xətti asılı olmayan funksiyalar {1; 1}
+    - Xətti kombinasiya {2; 1}
+    - Funksiyalar sisteminin asılılığı {2; 1}
+  - Vronski determinantı {2; 3-4}
+    - Vronski determinantının tərifi {2; 1}
+    - Determinantın hesablanması {2; 1}
+    - Vronski ilə xətti asılılıq {2; 1}
+    - Vronski ilə xətti asılı olmama {3; 1}
+    - Abel teoremi {3; 1}
+  - Fundamental həllər sistemi {2; 3-4}
+    - Fundamental sistemin tərifi {2; 1}
+    - Həllərin xətti asılı olmaması {2; 1}
+    - Fundamental sistemin mövcudluğu {3; 1}
+    - Ümumi həllin strukturu {2; 1}
+    - İxtiyari sabitlərin sayı {2; 1}
+  - Sabit əmsallı xətti bircins tənliklər {2; 5-6}
+    - Sabit əmsallı tənliyin forması {2; 1}
+    - Xarakteristik tənliyin qurulması {2; 1}
+    - Xarakteristik tənliyin kökləri {2; 1}
+    - Həqiqi və müxtəlif köklər {2; 1}
+    - Təkrarlanan köklər {3; 1}
+    - Kompleks köklər {3; 1}
+    - Fundamental həllərin qurulması {3; 1}
+    - Ümumi həllin yazılması {3; 1}
+  - Bircins olmayan yüksək tərtibli tənliklər {2; 4-5}
+    - Ümumi həllin strukturu {2; 1}
+    - Bircins tənliyin ümumi həlli {2; 1}
+    - Xüsusi həllin tapılması {3; 1}
+    - Çoxhədli sağ tərəf {3; 1}
+    - Eksponensial sağ tərəf {3; 1}
+    - Triqonometrik sağ tərəf {3; 1}
+    - Rezonans halı {3; 1}
+  - İxtiyari sabitlərin variasiyası {3; 4-5}
+    - Üsulun mahiyyəti {3; 1}
+    - Fundamental həllərdən istifadə {3; 1}
+    - Dəyişən sabitlər sistemi {3; 1}
+    - Xüsusi həllin qurulması {3; 1}
+    - Ümumi həllin tamamlanması {3; 1}
+  - Eyler tənliyi {3; 3-4}
+    - Eyler tənliyinin tanınması {3; 1}
+    - Dərəcəli əvəzləmə {3; 1}
+    - Xarakteristik tənliyin qurulması {3; 1}
+    - Ümumi həllin tapılması {3; 1}
+  - Praktiki tapşırıqların həlli {3; 4-5}
+    - Xətti asılılığın yoxlanması {3; 1}
+    - Vronski determinantının hesablanması {3; 1}
+    - Xarakteristik tənlik məsələləri {3; 1}
+    - Həqiqi köklü məsələlər {3; 1}
+    - Kompleks köklü məsələlər {3; 1}
+    - Təkrarlanan köklü məsələlər {3; 1}
+
+- Diferensial tənliklər sistemləri {1; 16-21}
+  - Adi diferensial tənliklər sistemi {1; 3-4}
+    - Sistem anlayışı {1; 1}
+    - Normal sistem {1; 1}
+    - Normal formaya gətirilmə {2; 1}
+    - Naməlum funksiyalar vektoru {2; 1}
+    - Sağ tərəflər vektoru {2; 1}
+  - Sistemlərin ekvivalentliyi {2; 3-4}
+    - Yüksək tərtibli tənliyə keçid {2; 1}
+    - Sistemin bir tənliyə çevrilməsi {2; 1}
+    - Naməlum funksiyaların aradan çıxarılması {3; 1}
+    - Ekvivalent sistemin qurulması {3; 1}
+  - Normal sistemlərin həlli {2; 3-4}
+    - Naməlum funksiyaların aradan çıxarılması üsulu {3; 1}
+    - İnteqrallanan kombinasiyalar üsulu {3; 1}
+    - Yeni dəyişənlərin daxil edilməsi {2; 1}
+    - Ümumi həllin qurulması {3; 1}
+  - Sabit əmsallı xətti bircins sistemlər {2; 4-5}
+    - Matris diferensial tənliyi {2; 1}
+    - Əmsallar matrisi {2; 1}
+    - Sistemin xarakteristik tənliyi {3; 1}
+    - Məxsusi ədədlər {3; 1}
+    - Məxsusi vektorlar {3; 1}
+    - Həqiqi və müxtəlif köklər {3; 1}
+    - Kompleks köklər {4; 1-2}
+    - Ümumi həllin qurulması {3; 1}
+  - Sistemlər üçün Koşi məsələsi {2; 3-4}
+    - Başlanğıc qiymətlər vektoru {2; 1}
+    - Sistemin ümumi həlli {2; 1}
+    - Başlanğıc şərtlərin tətbiqi {2; 1}
+    - Xüsusi həllin qurulması {2; 1}
+  - Sistemlər üçün ədədi üsullar {2; 3-4}
+    - Sistemin Eyler üsulu {2; 1}
+    - Sistemin Pikar üsulu {2; 1}
+    - Komponentlərin eyni vaxtda hesablanması {2; 1}
+    - Sistemin hesablama cədvəli {2; 1}
+    - Kompüter proqramları ilə həll {3; 1}
+  - İmtahan nəzəriyyəsi və cavab quruluşu {1; 8-12}
+    - Təriflərin dəqiq ifadəsi {1; 2-3}
+    - Əsas düsturların yadda saxlanması {1; 2-3}
+    - Teoremlərin şərtləri {1; 2-3}
+    - Teoremlərin nəticələri {1; 1-2}
+    - Simvolların izahı {1; 1}
+    - Nəzəri nümunələrin qurulması {1; 2-3}
+    - Xüsusi hallar və vacib qeydlər {2; 1-2}
+    - Tam cavab əlavələri {2; 2-3}
+  - İmtahan praktikasının möhkəmləndirilməsi {3; 8-12}
+    - 90 praktiki sualın təkrarı {3; 3-4}
+    - 57 nəzəri sualın cavablandırılması {1; 4-6}
+    - Təkrar sualların müəyyən edilməsi {3; 1}
+    - Həll şablonlarının mənimsənilməsi {3; 2-3}
+    - Düstur və alqoritmlərin xatırlanması {2; 1-2}
+    - Həlllərin yerinə qoyma ilə yoxlanması {3; 1-2}
+    - Vaxt məhdudiyyətində sınaq imtahanı {3; 2-3}
+    - Səhvlərin təhlili {2; 1-2}

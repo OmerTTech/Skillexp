@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="44" y1="12" x2="20" y2="52"><stop offset="0" stop-color="#b98cff"/><stop offset=".5" stop-color="#8f7cf7"/><stop offset="1" stop-color="#4aa8f0"/></linearGradient></defs>
+  <path d="M43 19.500A11 10 0 0 0 32 11.500C25 11.500 20.500 16 20.500 21.200 20.500 27 25 29 32 31 39 33 43.500 35.200 43.500 41 43.500 46.500 39 50.500 32 50.500A11 10 0 0 1 21 42.500" transform="translate(0 3.200)" stroke="#4d3fae" stroke-width="10.500" stroke-linecap="round"/>
+  <path d="M43 19.500A11 10 0 0 0 32 11.500C25 11.500 20.500 16 20.500 21.200 20.500 27 25 29 32 31 39 33 43.500 35.200 43.500 41 43.500 46.500 39 50.500 32 50.500A11 10 0 0 1 21 42.500" stroke="url(#g)" stroke-width="10.500" stroke-linecap="round"/>
+  <circle cx="43.500" cy="22.200" r="7.600" fill="#c46a1e"/><circle cx="43.500" cy="19.500" r="7.600" fill="#f79a4b"/>
+  <circle cx="20.500" cy="45.200" r="7.600" fill="#1f8a60"/><circle cx="20.500" cy="42.500" r="7.600" fill="#3dc48f"/>
+  <circle cx="32" cy="31" r="3.600" fill="#fff"/>
+</svg>

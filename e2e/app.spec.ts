@@ -1,0 +1,494 @@
+import { expect, test, type Page } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const noAi = 'http://localhost:4872';
+const language = async (page: Page, lang: string) => {
+  await page.locator('[data-testid=language]:visible').first().click();
+  await page.locator(`[data-lang=${lang}]:visible`).click();
+};
+/** On a phone the menu shows the most used pages, the rest is behind "More". */
+const menu = async (page: Page, name: string) => {
+  const more = page.locator('.tab:visible', { hasText: 'More' });
+  if (await more.count()) await more.click();
+  await page.locator(`a:visible`, { hasText: name }).last().click();
+};
+const start = async (page: Page, base = '') => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`${base}/`);
+  await language(page, 'en');
+  return errors;
+};
+const skill = (page: Page, name: string) => page.locator(`[data-id][aria-label^="${name},"]`);
+/** Waits until the map stands still, so that a click lands where a person would see the skill. */
+const still = async (page: Page, name: string) => {
+  let last = '';
+  await expect.poll(async () => { const b = JSON.stringify(await skill(page, name).locator('.face').boundingBox()); const same = b === last; last = b; return same; }, { intervals: [120] }).toBe(true);
+};
+
+test('ready-made map: double-click centres, complete earns XP, undo, survives a reload @phone', async ({ page, isMobile }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  const branch = page.locator('[data-id]:not([aria-label^="Guitar,"])').first();
+  await expect(branch).toBeVisible();
+  const name = (await branch.getAttribute('aria-label'))!.split(',')[0]!;
+  await still(page, name);
+  if (isMobile) { await skill(page, name).locator('.face').tap({ force: true }); await skill(page, name).locator('.face').tap({ force: true }); } else await skill(page, name).locator('.face').dblclick({ force: true });
+  await expect(page.locator('[aria-current=location]')).toHaveText(name);
+  await page.goto('/#/today');
+  await page.locator('main li a').first().click();
+  const open = page.locator('.node.available').last();
+  await still(page, (await open.getAttribute('aria-label'))!.split(',')[0]!);
+  await open.locator('.face').click({ force: true });
+  await page.getByRole('button', { name: 'I finished this' }).click();
+  await expect(page.getByText(/^Completed\+\d+ XP/)).toBeVisible();
+  await expect(page.locator('.node.done')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.node.done')).toHaveCount(0);
+  await page.getByRole('button', { name: 'I finished this' }).click();
+  await expect(page.locator('.node.done')).toHaveCount(1);
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.locator('.node.done')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('any subject: AI draws the map, and opening an empty skill grows its branches', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByLabel('Subject').fill('Chess');
+  await page.getByRole('button', { name: 'Create my map' }).click();
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  await expect(skill(page, 'Forks')).toBeVisible();
+  await still(page, 'Openings');
+  await skill(page, 'Openings').locator('.face').dblclick({ force: true });
+  await expect(skill(page, 'Italian Game')).toBeVisible();
+  await expect(skill(page, 'Sicilian Defence')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+function pdf(lines: string[]): Buffer {
+  const text = `BT /F1 12 Tf 60 760 Td 18 TL ${lines.map((l) => `(${l}) Tj T*`).join(' ')} ET`;
+  const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${text.length}>>stream\n${text}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let out = '%PDF-1.4\n';
+  const at = objects.map((o, i) => { const p = out.length; out += `${i + 1} 0 obj${o}endobj\n`; return p; });
+  const x = out.length;
+  out += `xref\n0 6\n0000000000 65535 f \n${at.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`;
+  return Buffer.from(out, 'latin1');
+}
+async function docx(lines: string[]): Promise<Buffer> {
+  const Zip = createRequire(createRequire(import.meta.url).resolve('mammoth'))('jszip');
+  const z = new Zip(), xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  z.file('[Content_Types].xml', `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  z.file('_rels/.rels', `${xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  z.file('word/document.xml', `${xml}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${lines.map((l) => `<w:p><w:r><w:t>${l}</w:t></w:r></w:p>`).join('')}</w:body></w:document>`);
+  return z.generateAsync({ type: 'nodebuffer' });
+}
+
+test('course files without AI: a PDF and a DOCX become one map with two branches', async ({ page }) => {
+  const errors = await start(page, noAi);
+  await page.getByTestId('files').setInputFiles([
+    { name: 'algebra.pdf', mimeType: 'application/pdf', buffer: pdf(['1. Vectors', '1.1 Dot product', '1.2 Cross product', '2. Matrices', '2.1 Determinant']) },
+    { name: 'physics.docx', mimeType: 'application/octet-stream', buffer: await docx(['1. Kinematics', '1.1 Velocity', '2. Dynamics', '2.1 Newton laws']) },
+    { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('x') },
+  ]);
+  await expect(page.getByText(/characters read/)).toHaveCount(2);
+  await expect(page.getByText(/cannot be read/)).toBeVisible();
+  await page.getByLabel('Subject').fill('First semester');
+  await page.getByRole('button', { name: 'Create the map' }).click();
+  for (const n of ['algebra', 'physics', 'Matrices', 'Kinematics']) await expect(skill(page, n)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('course files with AI are only sent after consent', async ({ page }) => {
+  await start(page);
+  const sent: string[] = [];
+  page.on('request', (r) => { if (r.url().includes('/api/ai/map')) sent.push(r.postData() ?? ''); });
+  await page.getByTestId('files').setInputFiles({ name: 'bio.pdf', mimeType: 'application/pdf', buffer: pdf(['Week 1 Cells and their structure', 'Week 2 PHOTOSYNTHESIS-MARKER', 'Week 3 Genetics and heredity']) });
+  await expect(page.getByText(/characters read/)).toBeVisible();
+  const create = page.getByRole('button', { name: 'Create my map' });
+  await expect(create).toBeDisabled();
+  await page.getByLabel(/I agree/).check();
+  await create.click();
+  await expect(skill(page, 'Photosynthesis')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toContain('PHOTOSYNTHESIS-MARKER');
+});
+
+test('learning path: finish a skill, practise, open the chest @phone', async ({ page }) => {
+  const errors = await start(page, noAi);
+  await page.getByLabel('Paste the answer here').fill('Knots\n  Bowline\n  Reef knot\nSails\n  Tacking');
+  await page.getByLabel('Subject').fill('Sailing');
+  await page.getByRole('button', { name: 'Create the map' }).click();
+  await page.getByRole('link', { name: 'Path', exact: true }).first().click();
+  for (const n of ['Bowline', 'Reef knot']) {
+    await page.getByRole('button', { name: `${n}, Ready to start` }).click();
+    await page.getByRole('button', { name: 'I finished this' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+  }
+  await page.getByRole('button', { name: 'Practice, Ready to start' }).first().click();
+  await page.getByRole('dialog').getByRole('checkbox').first().check();
+  await page.getByRole('button', { name: 'I finished the practice' }).click();
+  await page.getByRole('button', { name: 'Chest, Ready to start' }).first().click();
+  await page.getByRole('button', { name: 'Open the chest' }).click();
+  await expect(page.getByText(/^Chest opened\+/)).toBeVisible();
+  await menu(page, 'Growth');
+  await expect(page.getByRole('heading', { name: 'Skill wheel' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('keyboard only: move, open, complete, go back up', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
+  const root = page.locator('.node.on');
+  await still(page, 'Drawing');
+  await root.focus();
+  await page.keyboard.press('ArrowUp');
+  const label = (await page.locator('.node.on').getAttribute('aria-label'))!.split(',')[0]!;
+  expect(label).not.toBe('Drawing');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[aria-current=location]')).toHaveText(label);
+  await page.keyboard.press('Backspace');
+  await expect(page.locator('[aria-current=location]')).toHaveText('Drawing');
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.keyboard.type('c');
+  await expect(page.locator('.node.done')).toHaveCount(0);
+});
+
+test('every page fits a phone and speaks all three languages @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Drawing', exact: true }).click();
+  for (const lang of ['az', 'tr', 'en']) {
+    await language(page, lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    for (const p of ['today', 'map', 'path', 'growth', 'maps', 'settings', 'new']) {
+      await page.goto(`/#/${p}`);
+      await expect(page.locator('main')).not.toBeEmpty();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${lang} ${p}`).toBeLessThanOrEqual(0);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('works without the server after the first visit, also on pages never opened before', async ({ page }) => {
+  const server = spawn('node', ['server/index.ts'], { env: { ...process.env, SKILLEXP_NO_ENV: '1', PORT: '4874' } });
+  try {
+    await expect.poll(() => fetch('http://localhost:4874/').then((r) => r.status, () => 0)).toBe(200);
+    await start(page, 'http://localhost:4874');
+    await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForTimeout(500);
+    server.kill();
+    await expect.poll(() => fetch('http://localhost:4874/').then((r) => r.status, () => 0)).toBe(0);
+    await page.reload();
+    await expect(page.locator('.node').first()).toBeVisible();
+    for (const [p, text] of [['path', 'Path: Guitar'], ['growth', 'Skill wheel'], ['settings', 'Your data']] as const) {
+      await page.goto(`http://localhost:4874/#/${p}`);
+      await expect(page.getByRole('heading', { name: text })).toBeVisible();
+    }
+  } finally { server.kill(); }
+});
+
+test('target date, recent activity and search @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await expect(page.locator('.node').first()).toBeVisible();
+  const search = page.getByRole('searchbox');
+  if (!(await search.isVisible())) await page.getByRole('button', { name: 'Find a skill' }).or(page.getByRole('button', { name: /search|find/i })).first().click();
+  await search.fill('tuning');
+  await page.getByRole('listitem').filter({ hasText: /tuning/i }).first().getByRole('button').click();
+  await expect(page.getByRole('button', { name: /search|find/i }).or(search).locator('visible=true').first()).toBeVisible();
+  await expect(page.getByRole('navigation').filter({ hasText: 'Guitar' }).locator('visible=true').first()).toBeVisible();
+  await page.getByRole('button', { name: 'I finished this' }).or(page.locator('aside').getByRole('button', { name: /finished|complete|done/i })).first().click();
+  await page.goto('/#/growth');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Completed' }).filter({ hasText: /\+\d+/ }).first()).toBeVisible();
+  const day = new Date(Date.now() + 20 * 86_400_000), iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+  await page.getByLabel('Exam or target date').fill(iso);
+  await expect(page.getByText('20 days left.')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.goto('/#/today');
+  await expect(page.getByText('20 days left.')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('without a key: copy the prompt, paste the answer, get a map with levels @phone', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: (x: string) => { (window as unknown as { copied: string }).copied = x; return Promise.resolve(); } } }));
+  const errors = await start(page, 'http://127.0.0.1:4872');
+  await page.getByLabel('Subject', { exact: true }).fill('Chess');
+  await page.getByRole('button', { name: 'Copy the prompt' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toContain('Subject: Chess');
+  await page.getByLabel('Paste the answer here').fill('- Openings {1; 5-9}\n  - Italian Game {1; 2-3}\n- Endgames {2; 6-9}\n  - Rook endings {2; 3-4}');
+  await page.getByRole('button', { name: 'Create the map' }).click();
+  await expect(page.getByRole('button', { name: /^Openings/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Endgames.*Locked/i }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// In WebKit requests pass the service worker unseen by the test, and would reach the real Google.
+test.describe(() => {
+test.use({ serviceWorkers: 'block' });
+test('published site: add a key once, AI draws the map right in the browser @phone', async ({ page }) => {
+  const site = 'http://localhost:4875', key = `test-${'k'.repeat(30)}`;
+  const sent: { url: string; key: string | undefined; body: string }[] = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  const chess = { title: 'Chess', domain: 'other', levels: ['Basics'], nodes: [{ title: 'Openings', level: 0, tier: 'core', children: [{ title: 'Italian Game', level: 0, tier: 'core' }] }, { title: 'Tactics', level: 0, tier: 'core', children: [] }] };
+  let revoked = false;
+  await page.route('https://generativelanguage.googleapis.com/**', async (r) => {
+    const q = r.request();
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const used = q.headers()['x-goog-api-key'];
+    if (used !== key || revoked) return r.fulfill({ status: 400, headers: cors, json: { error: { details: [{ reason: 'API_KEY_INVALID' }] } } });
+    if (q.method() === 'GET') return r.fulfill({ headers: cors, json: { models: [] } });
+    sent.push({ url: q.url(), key: used, body: q.postData() ?? '' });
+    return r.fulfill({ headers: cors, json: { candidates: [{ content: { parts: [{ text: JSON.stringify(chess) }] } }] } });
+  });
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${site}/#/new`);
+  await language(page, 'en');
+  await page.getByRole('link', { name: 'Add a key' }).click();
+  const gemini = page.getByRole('region', { name: 'Gemini' });
+  await gemini.getByLabel('Gemini key').fill('x'.repeat(30));
+  await gemini.getByRole('button', { name: 'Save' }).click();
+  await expect(gemini.getByRole('alert')).toContainText('not accepted');
+  await gemini.getByLabel('Gemini key').fill(`GEMINI_API_KEY="${key}"`);
+  await gemini.getByRole('button', { name: 'Save' }).click();
+  await expect(gemini.getByText('Key added')).toBeVisible();
+  await page.reload();
+  await expect(gemini.getByText('Key added')).toBeVisible();
+  expect(await page.content()).not.toContain(key);
+
+  await page.goto(`${site}/#/new`);
+  await page.getByLabel('Subject').fill('Chess');
+  await page.getByRole('button', { name: 'Create my map' }).click();
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  await expect(skill(page, 'Openings')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.url).not.toContain(key);
+  expect(sent[0]!.body).not.toContain(key);
+  // The key lives apart from everything a backup contains.
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => localStorage.getItem(k)!.includes('test-kkk')))).toEqual(['skillexp.ai']);
+
+  revoked = true;
+  await page.goto(`${site}/#/new`);
+  await page.getByLabel('Subject').fill('Go');
+  await page.getByRole('button', { name: 'Create my map' }).click();
+  await expect(page.getByRole('alert')).toContainText('Remove it in Settings');
+  await page.goto(`${site}/#/settings`);
+  await gemini.getByRole('button', { name: /Remove key/ }).click();
+  await expect(gemini.getByLabel('Gemini key')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('skillexp.ai'))).toBeNull();
+  expect(errors).toEqual([]);
+});
+});
+
+const site = 'http://localhost:4877';
+const signIn = async (p: Page, name: string) => {
+  await p.goto(`${site}/#/settings`);
+  await p.getByRole('button', { name: 'Sign in with Google' }).click();
+  await p.getByLabel('Name').fill(name);
+  await p.getByRole('button', { name: 'Continue' }).click();
+  await expect(p.getByText(`${name}@example.test`)).toBeVisible();
+  await expect(p.getByText('Everything is saved in your account')).toBeVisible();
+  expect(p.url()).not.toContain('code=');
+};
+const mapsHere = (p: Page) => p.evaluate(() => new Promise<string[]>((done) => { const r = indexedDB.open('atlarea'); r.onsuccess = () => { const k = r.result.transaction('kv').objectStore('kv').getAllKeys(); k.onsuccess = () => { r.result.close(); done(k.result.map(String).filter((x) => x.startsWith('map:'))); }; }; }));
+
+test('accounts: progress follows the person to another device, and never mixes with somebody else @phone', async ({ page, browser }, info) => {
+  test.setTimeout(60_000);
+  const me = `ayan-${info.project.name}-${Date.now()}`, other = `murad-${info.project.name}-${Date.now()}`;
+  // As a guest: a map and one finished skill, before there is an account.
+  const errors = await start(page, site);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await expect(page.locator('.node').first()).toBeVisible();
+  await signIn(page, me);
+
+  const second = await (await browser.newContext(info.project.use)).newPage();
+  await start(second, site);
+  await signIn(second, me);
+  await second.goto(`${site}/#/maps`);
+  await expect(second.getByText('Guitar').first()).toBeVisible();
+
+  // Signing out empties the device but not the account; the next person starts with nothing.
+  await second.goto(`${site}/#/settings`);
+  await second.getByRole('button', { name: 'Sign out' }).click();
+  await expect(second.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await signIn(second, other);
+  await second.goto(`${site}/#/maps`);
+  expect(await mapsHere(second)).toEqual([]);
+
+  // Deleting the other account leaves this one alone.
+  await second.goto(`${site}/#/settings`);
+  await second.getByRole('button', { name: 'Delete account' }).click();
+  await second.getByRole('button', { name: 'Yes, delete my account' }).click();
+  await expect(second.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Everything is saved in your account')).toBeVisible();
+  await page.goto(`${site}/#/maps`);
+  await expect(page.getByText('Guitar').first()).toBeVisible();
+  await second.context().close();
+  expect(errors).toEqual([]);
+});
+
+test('accounts: what the cloud does not have yet waits for its owner when somebody else signs in', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  const me = `leyla-${info.project.name}-${Date.now()}`, other = `rauf-${info.project.name}-${Date.now()}`;
+  const cut = () => page.route('**/rest/v1/**', (r) => r.abort()), back = () => page.unroute('**/rest/v1/**');
+  const add = async (name: string) => { await page.goto(`${site}/#/new`); await page.getByRole('button', { name, exact: true }).click(); await expect(page.locator('.node').first()).toBeVisible(); };
+  await start(page, site);
+  await add('Guitar');
+  await signIn(page, me);
+
+  // The session is gone while something new has not been sent.
+  await cut();
+  await add('Drawing');
+  await expect.poll(() => mapsHere(page)).toHaveLength(2);
+  await page.evaluate(() => localStorage.removeItem('skillexp.auth'));
+  await back();
+  await page.reload();
+  await signIn(page, other);
+  expect(await mapsHere(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, me);
+  await expect.poll(() => mapsHere(page)).toHaveLength(2);
+
+  // Signing out without a connection.
+  await cut();
+  await add('English');
+  await expect.poll(() => mapsHere(page)).toHaveLength(3);
+  await page.goto(`${site}/#/settings`);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await expect.poll(() => mapsHere(page)).toEqual([]);
+  await back();
+  await signIn(page, me);
+  await expect.poll(() => mapsHere(page)).toHaveLength(3);
+});
+
+test('friends: request, shared streak, profile, and a map that is sent and accepted @phone', async ({ browser }, info) => {
+  test.setTimeout(120_000);
+  const id = `${info.project.name}${info.retry}${Date.now().toString(36)}`.replace(/\W/g, ''), a = `a_${id}`.slice(0, 20), b = `b_${id}`.slice(0, 20);
+  const one = await browser.newContext(), two = await browser.newContext(), A = await one.newPage(), B = await two.newPage();
+  const errors: string[] = [];
+  for (const p of [A, B]) p.on('pageerror', (e) => errors.push(e.message));
+  for (const [p, handle, name] of [[A, a, 'Aysel'], [B, b, 'Babek']] as const) {
+    await p.goto(`${site}/`); await language(p, 'en');
+    await p.getByRole('button', { name: 'Guitar', exact: true }).click();
+    await signIn(p, handle);
+    await p.goto(`${site}/#/friends`);
+    await p.getByLabel('Your name').fill(name);
+    await p.getByLabel('User name').fill(handle);
+    await p.getByRole('button', { name: 'Save' }).click();
+    await expect(p.getByText(`@${handle}`)).toBeVisible();
+  }
+  await A.getByLabel('Your friend’s user name').fill('nobody_at_all');
+  await A.getByRole('button', { name: 'Send a request' }).click();
+  await expect(A.getByRole('alert')).toContainText('no user');
+  // The invitation link leads to the profile, which stays closed until the request is accepted.
+  await A.goto(`${site}/#/profile/${b}`);
+  await expect(A.getByText('Only friends can see')).toBeVisible();
+  await A.getByRole('button', { name: 'Send a request' }).click();
+  await expect(A.getByText('Request sent')).toBeVisible();
+
+  // Babek learns one small thing, Aysel does not. That is what she sees.
+  await B.goto(`${site}/#/path`);
+  await B.locator('.stop').first().click();
+  await B.getByRole('button', { name: 'Started', exact: true }).click();
+  await B.goto(`${site}/#/friends`); await B.reload();
+  await expect(B.getByText('Aysel')).toBeVisible();
+  await B.getByRole('button', { name: 'Accept' }).click();
+  await expect(B.getByText('Not yet today')).toBeVisible();
+  await expect(async () => { await A.goto(`${site}/#/friends`); await A.reload(); await expect(A.getByText('Learned today', { exact: true })).toBeVisible({ timeout: 4000 }); }).toPass({ timeout: 25_000 });
+  await expect(A.getByText('Together: 0 days')).toBeVisible();
+
+  // Links that could run code never reach the profile.
+  await B.goto(`${site}/#/profile`);
+  await B.getByRole('button', { name: 'Edit profile' }).click();
+  await B.getByLabel('LinkedIn').fill('javascript:alert(1)');
+  await B.getByRole('button', { name: 'Save' }).click();
+  await expect(B.getByRole('alert')).toContainText('web address');
+  await B.getByLabel('LinkedIn').fill('linkedin.com/in/babek');
+  await B.getByRole('button', { name: 'Save' }).click();
+  await expect(B.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute('href', 'https://linkedin.com/in/babek');
+  await A.getByRole('link', { name: 'Babek', exact: true }).click();
+  await expect(A.getByRole('link', { name: 'LinkedIn' })).toBeVisible();
+
+  await A.goto(`${site}/#/friends`);
+  await A.getByRole('button', { name: 'Send a map' }).click();
+  await A.getByRole('dialog').getByRole('button', { name: 'Guitar' }).click();
+  await expect(A.getByText('Sent to Babek')).toBeVisible();
+  await B.goto(`${site}/#/friends`); await B.reload();
+  await expect(B.getByText('Aysel sent you a map')).toBeVisible();
+  await B.getByRole('button', { name: 'Accept' }).click();
+  await expect(B.locator('[data-id]').first()).toBeVisible();
+  await expect.poll(() => mapsHere(B)).toHaveLength(2);
+  await A.reload();
+  await expect(A.getByText('Accepted', { exact: true })).toBeVisible();
+  if (process.env.SHOTS) for (const [p, n] of [[A, 'a'], [B, 'b']] as const) { await p.goto(`${site}/#/friends`); await p.waitForTimeout(900); await p.screenshot({ path: `${process.env.SHOTS}/f-${info.project.name}-${n}.png` }); await p.goto(`${site}/#/profile`); await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/p-${info.project.name}-${n}.png` }); }
+  expect(errors).toEqual([]);
+  await one.close(); await two.close();
+});
+
+test('a map travels in a link, without an account @phone', async ({ page, browser }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await page.getByRole('button', { name: 'Share this map' }).click();
+  await expect(page.getByRole('button', { name: 'Copy the link' })).toBeEnabled();
+  const link = await page.locator('[data-link]').getAttribute('data-link');
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(link!); await language(other, 'en');
+  await expect(other.getByRole('heading', { name: 'Guitar' })).toBeVisible();
+  await other.getByRole('button', { name: 'Add to my maps' }).click();
+  await expect(skill(other, 'Guitar')).toBeVisible();
+  await other.goto(`${link!.split('#')[0]}#/share/broken`);
+  await expect(other.getByRole('alert')).toContainText('incomplete or damaged');
+  expect(errors).toEqual([]);
+});
+
+test('the side menu stays whole when the browser is zoomed in, and gives way when there is no room', async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  for (const [width, height] of [[1280, 640], [960, 470]] as const) {
+    await page.setViewportSize({ width, height });
+    const menu = page.locator('aside').first();
+    expect(await menu.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+    await expect(menu.getByTestId('language')).toBeInViewport({ ratio: 1 });
+  }
+  await page.setViewportSize({ width: 768, height: 380 });
+  await page.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: 'More' })).toBeInViewport({ ratio: 1 });
+});
+
+test('a step is kept even when the page is reloaded right after it @phone', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await expect(page.locator('[data-id]').first()).toBeVisible();
+  await page.goto('/#/path');
+  await page.locator('.stop').first().click();
+  await page.getByRole('button', { name: 'Started', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('link', { name: /^Level 1, .*1-day streak/ }).locator('visible=true')).toBeVisible();
+});
+
+test('a map follows the language of the site once it is translated, and keeps the old one', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByLabel('Subject').fill('Chess');
+  await page.getByRole('button', { name: 'Create my map' }).click();
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  await language(page, 'tr');
+  await page.getByRole('button', { name: 'Çevir: Türkçe' }).click();
+  await expect(skill(page, 'Tactics-tr')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Çevir: Türkçe' })).toBeHidden();
+  await language(page, 'en');
+  await expect(skill(page, 'Tactics')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Translate/ })).toBeHidden();
+  expect(errors).toEqual([]);
+});
