@@ -17,7 +17,7 @@ interface Props {
 interface View { k: number; x: number; y: number }
 type Side = 'd' | 'u' | 'l' | 'r';
 interface Name { lines: string[]; fs: number; side: Side; dx?: number }
-interface Shown { id: string; z: number; hidden: number; name?: Name | undefined }
+interface Shown { id: string; z: number; hidden: number; name?: Name | undefined; /** Where the "next" bubble has the most room. */ spot?: Side | undefined }
 type Pos = Pick<Placed, 'x' | 'y' | 's' | 'sx' | 'sy' | 'cx' | 'cy'>;
 const KEYS = ['x', 'y', 's', 'sx', 'sy', 'cx', 'cy'] as const;
 
@@ -53,8 +53,8 @@ export function MapCanvas(p: Props) {
   const lay = useMemo(() => layout(root, pattern), [root, pattern]);
   const deco = useMemo(() => decor(root, pattern), [root, pattern]);
   const box = useMemo(() => bounds(lay), [lay]);
-  const current = useRef({ lay, root, map, lang, pattern, hint: '' });
-  current.current = { lay, root, map, lang, pattern, hint: p.hintId ?? '' };
+  const current = useRef({ lay, root, map, lang, pattern, hint: '', hintText: '' });
+  current.current = { lay, root, map, lang, pattern, hint: p.hintId ?? '', hintText: p.hintText };
 
   const place = useCallback(() => {
     for (const [id, el] of nodes.current) {
@@ -93,7 +93,16 @@ export function MapCanvas(p: Props) {
     visit(r);
     const boxes: [number, number, number, number][] = list.map(({ q }) => { const c = (q.depth ? 45 : 53) * q.s * k, sx = q.x * k + x, sy = q.y * k + y; return [sx - c, sy - c, sx + c, sy + c]; });
     const hinted = l.get(current.current.hint);
-    if (hinted) { const sx = hinted.x * k + x, sy = hinted.y * k + y, c = 45 * hinted.s * k; boxes.push([sx - 40, sy - c - 32, sx + 40, sy - c]); }
+    let spot: Side = 'u';
+    if (hinted) {
+      const sx = hinted.x * k + x, sy = hinted.y * k + y, c = 45 * hinted.s * k, half = Math.max(30, current.current.hintText.length * 4.5 + 10);
+      const at: Record<Side, [number, number, number, number]> = { u: [sx - half, sy - c - 34, sx + half, sy - c], l: [sx - c - 10 - half * 2, sy - 14, sx - c, sy + 14], r: [sx + c, sy - 14, sx + c + 10 + half * 2, sy + 14], d: [sx - half, sy + c, sx + half, sy + c + 34] };
+      const covered = (b: number[]) => boxes.reduce((sum, o) => sum + Math.max(0, Math.min(b[2]!, o[2]) - Math.max(b[0]!, o[0])) * Math.max(0, Math.min(b[3]!, o[3]) - Math.max(b[1]!, o[1])), 0);
+      // Above is the usual place; another side has to be clearly better.
+      let least = covered(at.u) - 60;
+      for (const side of ['l', 'r', 'd'] as const) { const n = covered(at[side]); if (n < least) { least = n; spot = side; } }
+      boxes.push(at[spot]);
+    }
     const free = (b: readonly number[]) => boxes.every((o) => b[0]! >= o[2] || b[2]! <= o[0] || b[1]! >= o[3] || b[3]! <= o[1]);
     const names = new Map<string, Name>();
     for (const { n, q } of [...list].sort((a, b) => Number(b.n.id === current.current.hint) - Number(a.n.id === current.current.hint) || a.q.depth - b.q.depth || b.q.s - a.q.s)) {
@@ -124,7 +133,7 @@ export function MapCanvas(p: Props) {
       boxes.push([b[0]! + dx, b[1]!, b[2]! + dx, b[3]!]);
       names.set(n.id, { lines, fs: px / z, side, dx: dx / z });
     }
-    setShown(list.map(({ n, q, hidden }) => ({ id: n.id, z: q.s * k, hidden, name: names.get(n.id) })));
+    setShown(list.map(({ n, q, hidden }) => ({ id: n.id, z: q.s * k, hidden, name: names.get(n.id), spot: n.id === current.current.hint ? spot : undefined })));
   }, []);
   const refreshSoon = useCallback(() => { refreshTimer.current ??= setTimeout(refresh, 70); }, [refresh]);
 
@@ -366,7 +375,7 @@ export function MapCanvas(p: Props) {
             {[...visible.filter((s) => s.id !== p.hintId), ...visible.filter((s) => s.id === p.hintId)].map((s) => {
               const q = lay.get(s.id)!, e = ev.nodes.get(s.id)!, title = tx(map.nodes[s.id]!.title, lang);
               return <Bubble key={s.id} id={s.id} hue={q.hue < 0 ? -1 : q.hue % 8} pct={e.pct} status={e.status} crowns={e.crowns} branch={e.size > 0} hidden={s.hidden} hex={!!deco.hex && q.depth < 3} name={s.name}
-                on={s.id === p.selectedId} hint={s.id === p.hintId ? p.hintText : ''} hintK={s.id === p.hintId ? Math.round((0.68 / s.z) * 20) / 20 : 0} aria={`${title}, ${p.statusName(e.status)}, ${e.pct}%`} register={nodes.current} click={click} press={key} />;
+                on={s.id === p.selectedId} hint={s.id === p.hintId ? p.hintText : ''} spot={s.spot} hintK={s.id === p.hintId ? Math.round((0.68 / s.z) * 20) / 20 : 0} aria={`${title}, ${p.statusName(e.status)}, ${e.pct}%`} register={nodes.current} click={click} press={key} />;
             })}
           </g>
           <g ref={fx} pointerEvents="none" />
@@ -382,7 +391,7 @@ export function MapCanvas(p: Props) {
 
 const CHECK = 'M-14 1L-4 11L15 -11', LOCK = 'M-11 -2h22v15h-22zM-7 -2v-5a7 7 0 0 1 14 0v5', PLAY = 'M-7 -11L12 0L-7 11z', AGAIN = 'M13 -4A14 14 0 1 0 14 5M14 -13v9h-9';
 interface BubbleProps {
-  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; on: boolean; hint: string; hintK: number; aria: string;
+  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; on: boolean; hint: string; hintK: number; spot: Side | undefined; aria: string;
   register: Map<string, SVGGElement>; click(id: string, e: React.MouseEvent): void; press(e: React.KeyboardEvent, id: string): void;
 }
 const same = (a?: Name, b?: Name) => a === b || (!!a && !!b && a.side === b.side && Math.abs((a.dx ?? 0) - (b.dx ?? 0)) < 0.5 && Math.abs(a.fs - b.fs) < 0.3 && a.lines.join() === b.lines.join());
@@ -409,7 +418,12 @@ const Bubble = memo(function Bubble(b: BubbleProps) {
         </g>
         {n && <text className="name" fontSize={n.fs} strokeWidth={n.fs * 0.32} textAnchor={n.side === 'r' ? 'start' : n.side === 'l' ? 'end' : 'middle'}>{n.lines.map((l, i) => <tspan key={i} x={x} y={base! + i * n.fs * 1.08}>{l}</tspan>)}</text>}
       </g>
-      {b.hint && <g transform={`translate(0 ${y - r - 12}) scale(${b.hintK}) translate(0 -26)`} pointerEvents="none"><g className="bob"><rect x={-b.hint.length * 6.6 - 14} y={-20} width={b.hint.length * 13.2 + 28} height={36} rx={12} fill="var(--ink)" /><path d="M-8 14L0 24L8 14z" fill="var(--ink)" /><text textAnchor="middle" y={5} fontSize={19} fontWeight={900} fill="var(--bg)">{b.hint}</text></g></g>}
+      {b.hint && <g transform={(() => {
+        const wide = b.hint.length * 6.6 + 14;
+        return b.spot === 'd' ? `translate(0 ${y + r + 14}) scale(${b.hintK}) translate(0 30)` : b.spot === 'l' ? `translate(${-r - 12} ${y}) scale(${b.hintK}) translate(${-wide - 10} 2)`
+          : b.spot === 'r' ? `translate(${r + 12} ${y}) scale(${b.hintK}) translate(${wide + 10} 2)` : `translate(0 ${y - r - 12}) scale(${b.hintK}) translate(0 -26)`;
+      })()} pointerEvents="none"><g className="bob"><rect x={-b.hint.length * 6.6 - 14} y={-20} width={b.hint.length * 13.2 + 28} height={36} rx={12} fill="var(--ink)" />
+        <path d={b.spot === 'd' ? 'M-8 -18L0 -28L8 -18z' : b.spot === 'l' ? `M${b.hint.length * 6.6 + 13} -10l10 8-10 8z` : b.spot === 'r' ? `M${-b.hint.length * 6.6 - 13} -10l-10 8 10 8z` : 'M-8 14L0 24L8 14z'} fill="var(--ink)" /><text textAnchor="middle" y={5} fontSize={19} fontWeight={900} fill="var(--bg)">{b.hint}</text></g></g>}
     </g>
   );
-}, (a, b) => a.id === b.id && a.hue === b.hue && a.pct === b.pct && a.status === b.status && a.crowns === b.crowns && a.branch === b.branch && a.hidden === b.hidden && a.hex === b.hex && a.on === b.on && a.hint === b.hint && a.hintK === b.hintK && a.aria === b.aria && a.click === b.click && a.press === b.press && same(a.name, b.name));
+}, (a, b) => a.id === b.id && a.hue === b.hue && a.pct === b.pct && a.status === b.status && a.crowns === b.crowns && a.branch === b.branch && a.hidden === b.hidden && a.hex === b.hex && a.on === b.on && a.hint === b.hint && a.hintK === b.hintK && a.spot === b.spot && a.aria === b.aria && a.click === b.click && a.press === b.press && same(a.name, b.name));

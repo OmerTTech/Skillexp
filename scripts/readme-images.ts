@@ -15,13 +15,13 @@ const seed = (p: Page, how: { done: number; days: number[]; profile: object }) =
   const ask = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const kv = (mode: IDBTransactionMode) => db.transaction('kv', mode).objectStore('kv');
   const id = (await ask(kv('readonly').getAllKeys())).map(String).find((k) => k.startsWith('map:'))!.slice(4);
-  const map = await ask(kv('readonly').get(`map:${id}`)) as { rootId: string; nodes: Record<string, { id: string; parentId: string | null }> };
+  const map = await ask(kv('readonly').get(`map:${id}`)) as { rootId: string; nodes: Record<string, { id: string; parentId: string | null; level: number }> };
   if (how.done) {
-    const parents = new Set(Object.values(map.nodes).map((n) => n.parentId)), leaves = Object.values(map.nodes).filter((n) => !parents.has(n.id)).slice(0, how.done);
+    const basics = Object.values(map.nodes).filter((n) => n.parentId && n.parentId !== map.rootId && !n.level), leaves = basics.slice(0, Math.round(basics.length * how.done));
     const progress: Record<string, object> = {}, events: object[] = [];
     leaves.forEach((n, i) => {
       const at = Date.now() - how.days[Math.floor((i / leaves.length) * how.days.length)]! * DAY - 60_000 * (leaves.length - i);
-      progress[n.id] = { learned: 0, startedAt: at, completedAt: at, reviews: i % 3 === 0 ? 1 : 0, evidence: [], ...(i % 2 ? {} : { practicedAt: at }), ...(i % 3 ? {} : { reviewedAt: at }) };
+      progress[n.id] = { learned: 0, startedAt: at, completedAt: at, reviews: i % 3 ? 0 : 1, evidence: [], reviewedAt: Date.now(), ...(i % 2 ? {} : { practicedAt: at }) };
       events.push({ id: `demo-${i}`, at, kind: 'complete', mapId: id, nodeId: n.id, xp: 20 });
     });
     await ask(kv('readwrite').put(progress, `progress:${id}`)); await ask(kv('readwrite').put(events, 'events'));
@@ -43,10 +43,10 @@ const person = async (name: string, start: string, done: number, days: number[])
 };
 try {
   for (let i = 0; i < 80; i++) { try { await fetch('http://127.0.0.1:4876/auth/v1/settings'); await fetch(site); break; } catch { await new Promise((r) => setTimeout(r, 250)); } }
-  const murad = await person('Murad', 'Drawing', 9, [6, 4, 3, 2, 1, 0]), leyla = await person('Leyla', 'Guitar', 16, [8, 7, 5, 4, 3, 2, 1, 0]);
+  const murad = await person('Murad', 'Drawing', 0.6, [6, 4, 3, 2, 1, 0]), leyla = await person('Leyla', 'Frontend development', 0.88, [8, 7, 5, 4, 3, 2, 1, 0]);
   await leyla.getByLabel('Your friend’s user name').fill('murad'); await leyla.getByRole('button', { name: 'Send a request' }).click(); await leyla.waitForTimeout(800);
   await murad.reload(); await murad.getByRole('button', { name: 'Accept' }).click(); await murad.waitForTimeout(800);
-  const BIO = { en: 'Learning the guitar, one small step a day.', az: 'Hər gün kiçik bir addımla gitara öyrənirəm.', tr: 'Her gün küçük bir adımla gitar öğreniyorum.' };
+  const BIO = { en: 'Learning frontend, one small step a day.', az: 'Hər gün kiçik bir addımla frontend öyrənirəm.', tr: 'Her gün küçük bir adımla frontend öğreniyorum.' };
   for (const lang of ['en', 'az', 'tr'] as const) {
     mkdirSync(`docs/images/${lang}`, { recursive: true });
     await leyla.setViewportSize({ width: 1280, height: 800 });
