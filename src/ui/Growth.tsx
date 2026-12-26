@@ -43,7 +43,7 @@ function Wheel({ items, center }: { items: { id: string; name: string; pct: numb
         return <a key={it.id} href={it.url} data-hue={it.hue} aria-label={`${it.name} ${it.pct}%`} onPointerEnter={() => setHot(it.id)} onPointerLeave={() => setHot(undefined)} onFocus={() => setHot(it.id)} onBlur={() => setHot(undefined)}>
           <path d={wedge(R0, R1, a0, a1)} fill={hot === it.id ? 'var(--high)' : 'transparent'} />
           {it.pct > 0 && <path d={wedge(R0, R0 + ((R1 - R0) * it.pct) / 100, a0, a1)} fill="var(--hue)" />}
-          <text x={lx} y={ly + 4 + (anchor === 'middle' ? (ly > 0 ? 8 : -4) : 0)} textAnchor={anchor} fontSize={12.5} fontWeight={800} fill="var(--ink)">{it.name.length > 15 ? `${it.name.slice(0, 14)}…` : it.name}</text></a>;
+          <text x={lx} y={ly + 4 + (anchor === 'middle' ? (ly > 0 ? 8 : -4) : 0)} textAnchor={anchor} fontSize={12.5} fontWeight={800} fill="var(--ink)">{it.name.length > 14 ? `${it.name.slice(0, 12).trimEnd()}…` : it.name}</text></a>;
       })}
       <text textAnchor="middle" y={7} fontSize={19} fontWeight={900} fill="var(--ink)">{percent(lang, h?.pct ?? center)}</text>
     </svg>
