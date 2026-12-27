@@ -110,7 +110,7 @@ function Exam({ map, node, title, task, rivals, board, onVerdict, onScored }: {
 
     <label htmlFor={field} className="mb-1.5 block font-extrabold">{shown.length ? t('nowAnswer') : t('yourAnswer')}</label>
     <textarea id={field} rows={5} value={answer} maxLength={12_000} onChange={(e) => setAnswer(() => e.target.value)} />
-    <div className="mb-5 mt-2 flex flex-wrap items-start gap-x-3 gap-y-2"><button type="button" className="key small" disabled={hinting === 'busy'} aria-expanded={hinting === 'on'} onClick={() => void hint()}><Icon name={hinting === 'on' ? 'eye' : 'eyeOff'} size={18} />{t(hinting === 'busy' ? 'hintBusy' : hinting === 'on' ? 'hintHide' : 'hintShow')}</button>
+    <div className="mb-5 mt-1 flex flex-wrap items-start gap-x-3"><button type="button" className="key small mt-2" disabled={hinting === 'busy'} aria-expanded={hinting === 'on'} onClick={() => void hint()}><Icon name={hinting === 'on' ? 'eye' : 'eyeOff'} size={18} />{t(hinting === 'busy' ? 'hintBusy' : hinting === 'on' ? 'hintHide' : 'hintShow')}</button>
       <Mic onAdd={(x) => setAnswer((old) => joined(old, x))} onListen={setListens} /></div>
     {hinting === 'on' && mine?.hint && <div className="-mt-2 mb-5 rounded-2xl bg-bg p-4"><ol className="flex flex-wrap items-center gap-2">{mine.hint.map((w, i) => <li key={w} className="flex items-center gap-2">{i > 0 && <span aria-hidden className="text-muted">→</span>}<strong className="rounded-lg bg-high px-2.5 py-1">{w}</strong></li>)}</ol><p className="mt-2.5 text-sm text-muted">{t('hintNote')}</p></div>}
 
