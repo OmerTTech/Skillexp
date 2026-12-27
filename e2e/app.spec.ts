@@ -457,6 +457,8 @@ test('ChatGPT gives one large file: all of its 3000 skills are on the map @phone
   for (let a = 0; n < 3000; a++) { lines.push(`- #${++n} Branch ${a} {1; 5-9; core}`); for (let b = 0; b < 8 && n < 3000; b++) { lines.push(`  - #${++n} Group ${a} ${b} {2; 1-2; core}`); for (let c = 0; c < 8 && n < 3000; c++) lines.push(`    - #${++n} Skill ${a} ${b} ${c} {3; 1-2; core}`); } }
   await page.getByTestId('answer-file').setInputFiles({ name: 'skillexp.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
   await expect(page.getByText('3,000 skills found')).toBeVisible();
+  // The map is finished: the AI of the site is not offered to draw a small one over it.
+  await expect(page.getByRole('button', { name: 'Let AI draw a new one' })).toHaveCount(0);
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/file.png`, fullPage: true });
   const t = Date.now();
   await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
@@ -469,6 +471,19 @@ test('ChatGPT gives one large file: all of its 3000 skills are on the map @phone
   await page.reload();
   await expect(page.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^All/ })).toContainText('3,000');
   expect(errors).toEqual([]);
+});
+
+test('when AI fails, a pasted list is still there and becomes a map without it', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/new');
+  await page.reload();
+  await page.getByLabel('Subject', { exact: true }).fill('Music');
+  await page.getByLabel('Paste the answer here').fill('- Rhythm\n  - Notes\n  - Rests\n- Harmony\n  - Chords\n  - Scales');
+  await page.route('**/api/ai/map', (r) => r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"failed"}' }));
+  await page.getByRole('button', { name: 'Let AI draw a new one' }).click();
+  await expect(page.getByRole('alert')).toContainText('The 6 skills of your list are still here');
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(skill(page, 'Rhythm')).toBeVisible();
 });
 
 test('a map of 800 skills opens quickly', async ({ page }) => {

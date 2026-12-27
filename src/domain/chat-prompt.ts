@@ -20,8 +20,8 @@ One skill per line. Children stand two spaces deeper than their parent.
   ! Practice task: what exactly to do => sign of success | sign of success
 Meaning of the parts:
 - #1: a running number over the whole map, one higher in every skill line, never starting again. It shows you and me how far you are.
-- level: one number, the level where the skill begins, also for main branches. hours: an honest range of self-study hours, such as 2-4. importance: core (practically everyone with this goal needs it), recommended, or optional (specialised).
-- after: only when order matters. Exact titles of skills with the same parent that must be learned first, separated by " | ". Otherwise leave the part out.
+- level: one number, the level where the skill begins, also for main branches. hours: an honest range of self-study hours for exactly this skill: 0.5-1 for a small fact, 10-20 for a hard craft. importance: core (practically everyone with this goal needs it), recommended, or optional (specialised).
+- after: exact titles of skills with the same parent that must be learned first, separated by " | ". Write it wherever one skill builds on another, which is the case in nearly every group; leave it out where the order does not matter.
 - The ">" line belongs to every skill. The "+" lines (2-4) and the "!" line (1-2) belong to every skill that has no children. They stand directly under their skill, before its children, two spaces deeper than the skill.
 - Never write { } | => inside a title. No bold, no numbering, no comments, no empty promises such as "and so on".
 Example:
@@ -42,22 +42,31 @@ const EXAMPLE = `@branch: Group of skills 3 | Another group 1
     > One sentence about the group.`;
 
 const QUALITY = (l: MapLang) => `QUALITY
-- Write every title and text in ${named(l)}. Keep established technical terms (React, HTML, legato, Present Perfect) as they are.
+- Write every title and text in ${named(l)}. Keep established technical terms (React, HTML, legato, Present Perfect) as they are, but translate ordinary words: a title such as "Salary negotiation" or "Missing values" is not a technical term.
 - Titles have 1 to 5 words, are concrete and unique among their siblings. No "Introduction to", no "Miscellaneous", no "Advanced topics".
 - A skill deserves a line only if it can be studied separately and the learner can tell when they know it. No filler, never restate the parent, never split one small fact into steps.
 - Put skills in the order in which they should be learned. Beginner material stays in low levels.
 - Goals and tasks are specific to this skill: name the real object, tool, piece, formula, text or situation. "Practise more" is not a task. A person working alone must be able to do the task and judge the result by its signs of success.
 - Be correct. If you are not sure that something exists or is still current, leave it out. If you can search the web, check versions, official syllabuses and documentation first.`;
 
+const JUDGE = `JUDGEMENT, NOT A PATTERN
+A map made by a formula is worthless, and it shows at once. Decide every value for every skill by itself:
+- The level says when a learner really needs the skill, not where it stands in the list. Levels do not climb from the first line of a group to the last, and not from group to group. A whole group may have one level. Foundations are low wherever they stand: Big O, recursion or reading a query plan do not become expert skills because their branch comes late.
+- Hours follow the skill, not the level. Two skills of the same level usually take different times.
+- Importance follows the goal, not the level. A hard skill can be core, an easy one optional.
+- Groups have the size they really have: one has 3 skills, another 9. Branches differ just as much.
+- Each skill stands under the parent where an expert would look for it, and only once in the whole map.
+- If the goal names a deadline or hours per week, work out how many hours the learner has. The core skills together fit into that time; everything beyond is recommended or optional.`;
+
 const WHOLE = `DELIVERY: EVERYTHING AT ONCE
 Use your full power. The whole map comes in this one answer, from the first skill to the last, also when it has 1000, 2000 or more. There is no second message: nobody will ask you to go on.
-- If you can create files (code tool, canvas, artifact), write a map of more than about 150 skills into one plain text file, skillexp.txt, in exactly the format above. Write it branch by branch, with as many steps as you need, one after another inside this answer, adding to the same file. Think of every line yourself: no loops that invent titles, no numbered placeholders. At the end count the skills of every branch in the file, write what is missing against @plan, and only then give the download link.
+- If you can create files (code tool, canvas, artifact), write a map of more than about 150 skills into one plain text file, skillexp.txt, in exactly the format above. Write it branch by branch, with as many steps as you need, one after another inside this answer, adding to the same file. The tool only saves lines that you have thought out and written in full, with their level, hours and importance. Never let a program put lines together from lists of titles or work out levels, hours or numbers of skills. At the end read the file once more as a critic: move what stands under the wrong parent, delete repetitions, correct levels that follow a pattern, add what is missing. Only then give the download link.
 - If you cannot create files, write everything into one code block.
 - Above 250 skills every skill gets only its own line, without the ">", "+" and "!" lines, so that the room goes to skills. With 250 or fewer, all lines described above are needed.
-- Do not stop after a branch, do not ask whether to go on, do not offer the rest for later, do not give a sample, a summary or "the most important part". The numbers in @plan are a promise: every branch is finished only when it has them, the last branches as carefully as the first.
+- Do not stop after a branch, do not ask whether to go on, do not offer the rest for later, do not give a sample, a summary or "the most important part". Every branch is finished only when it has the skills you planned, the last branches as carefully as the first. But content comes before numbers: never fill a branch up with skills that belong elsewhere. If it is truly complete with fewer, leave it so and correct @plan.
 - Before every main branch write one line with its groups and how many skills each will get. They add up to the number of the branch in @plan:
-@branch: Group A 14 | Group B 22 | Group C 18
-  Then write exactly these groups with these numbers of skills. Check with the running number: the number of the last skill in the file or block is the total of @plan.`;
+@branch: Group A 14 | Group B 5 | Group C 23
+  Then write these groups. Check with the running number: the number of the last skill in the file or block is the total of @plan.`;
 
 /**
  * A request for a chat assistant such as ChatGPT. `parseOutline` and `readHead` understand what comes back.
@@ -82,6 +91,8 @@ SIZE
 ${SIZE[r.size ?? 'auto']} The subject decides: a small one must not be inflated.${r.size === 'short' ? '' : '\nA flat list is a mistake. No skill has more than 9 skills directly below it: put related ones under a common skill that a learner would recognise, so that most branches are at least 3 layers deep: main branch, groups of skills, skills, and parts of a skill where it is large. Groups count as skills and must be real units of the subject.'}
 
 ${QUALITY(r.lang)}
+
+${JUDGE}
 
 ${FORMAT(EXAMPLE)}
 
@@ -115,6 +126,8 @@ ${SIZE.expert} The count is about the skills you add. Do not write skills that a
 
 ${QUALITY(r.lang)}
 
+${JUDGE}
+
 ${FORMAT(EXAMPLE)}
 When you add parts to a skill that exists, write its line and the lines of its parents again with exactly the same titles, and put the new skills below. Start at the left edge with a main branch. Do not write "${r.map}" itself.
 
@@ -141,6 +154,8 @@ HOW TO WORK (think it through silently, show only the result)
 3. Check the draft as a critic: gaps, repetitions, wrong order, wrong level. Repair it, then write.
 
 ${QUALITY(r.lang)}
+
+${JUDGE}
 
 ${FORMAT(EXAMPLE)}
 

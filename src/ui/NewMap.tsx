@@ -80,6 +80,8 @@ export function NewMap({ first }: { first: boolean }) {
   };
   const langMissing = other !== undefined && !alone;
   const listed = outline.trim().length > 0 && found > 4;
+  // A map that a chat has finished, or a very long list: the AI of the site would only make a small one of it, and run out of time.
+  const whole = listed && (!!head.title || found > 150);
   const material = texts.length > 0 || outline.trim().length > 0, needsConsent = on && texts.length > 0 && !consent;
 
   return (
@@ -87,7 +89,7 @@ export function NewMap({ first }: { first: boolean }) {
       <h1 className="text-4xl leading-tight sm:text-5xl">{first ? t('welcome') : t('newMap')}</h1>
       <p className="mb-8 mt-2 max-w-2xl text-lg text-muted">{t('welcomeLead')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); if (!busy && subject.trim() && on && !needsConsent && !langMissing) void withAi(); }}>
+        <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); if (whole) { if (!langMissing) fromTopics(); return; } if (!busy && subject.trim() && on && !needsConsent && !langMissing) void withAi(); }}>
           <div><Field label={t('subject')}><input className="!py-4 text-xl font-bold" value={subject} maxLength={200} autoFocus onChange={(e) => setSubject(e.target.value)} placeholder={t('subjectHint')} /></Field>
             {ready && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-raise px-4 py-3"><span className="flex-1">{t('readyMatch', { name: name(ready.title) })}</span><button type="button" className="key small go" onClick={() => finish(fromLibrary(ready.id, lang, extra))}>{t('useIt')}</button></div>}</div>
           <Field label={t('goal')}><input value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder={t('goalHint')} /></Field>
@@ -110,11 +112,11 @@ export function NewMap({ first }: { first: boolean }) {
               options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['auto', t('chatAuto')], ['short', t('chatShort')], ['expert', t('chatExpert')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></section>
           {found > 0 && !busy && <p role="status" className="flex items-center gap-2 font-extrabold"><Icon name="check" size={20} />{t('foundSkills', { n: numberText(lang, found) })}</p>}
           {on && texts.length > 0 && <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t('consent', { name: service })}</label>}
-          {error && <p role="alert" className="text-warn">{error}</p>}
+          {error && <p role="alert" className="text-warn">{error}{listed && ` ${t('listSafe', { n: numberText(lang, found) })}`}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {/* A finished list keeps all its layers as it is, so it comes before asking the AI to draw a new map from it. */}
-            {material && <button type="button" className={`key ${on && !listed ? 'order-1' : 'go'}`} disabled={busy || langMissing} onClick={fromTopics}>{t(on ? 'createList' : 'createOutline')}</button>}
-            {on && <button className={`key ${listed ? '' : 'go'}`} disabled={busy || !subject.trim() || needsConsent || langMissing}>{busy ? t('creating') : t(listed ? 'createFresh' : 'createAi')}</button>}
+            {material && <button type={whole ? 'submit' : 'button'} className={`key ${on && !listed ? 'order-1' : 'go'}`} disabled={busy || langMissing} onClick={whole ? undefined : fromTopics}>{t(on ? 'createList' : 'createOutline')}</button>}
+            {on && !whole && <button className={`key ${listed ? '' : 'go'}`} disabled={busy || !subject.trim() || needsConsent || langMissing}>{busy ? t('creating') : t(listed ? 'createFresh' : 'createAi')}</button>}
             {!material && <button type="button" className="key" disabled={busy || !subject.trim() || langMissing} onClick={() => finish(createMap({ title: subject.trim(), levels, lang: writes, source: 'user', ...extra }, []))}>{t('createEmpty')}</button>}
           </div>
           {busy && <p role="status" className="text-muted">{t('creatingHint')}</p>}
