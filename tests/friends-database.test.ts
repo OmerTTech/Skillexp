@@ -1,6 +1,6 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readdirSync, readFileSync } from 'node:fs';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 const id = (c: string) => `00000000-0000-0000-0000-00000000000${c}`, A = id('a'), B = id('b'), C = id('c'), N = id('d');
 let db: PGlite;
@@ -91,4 +91,72 @@ it('the site AI: sixty uses a day for each person, none without an account, and 
   expect(await fn(X, 'ai_take()')).toBe(true);
   await db.exec(`update ai_uses set uses = 1500 where user_id = '${X}' and day = (now() at time zone 'Asia/Baku')::date`);
   expect(await fn(Y, 'ai_take()')).toBe(false);
+});
+
+describe('learning one map together', () => {
+  const X = id('1'), Y = id('2'), Z = id('3');
+  const share = (u: string, start: boolean, o: { finished?: string[]; map?: object; at?: number; bests?: object[] } = {}, root = 'r1') =>
+    fn(u, `share_together('${root}', ${start}, ${o.finished ? `'${JSON.stringify(o.finished)}'` : 'null'}, ${o.map ? `'${JSON.stringify(o.map)}'` : 'null'}, ${o.at ?? 0}, ${o.bests ? `'${JSON.stringify(o.bests)}'` : 'null'})`);
+  const mates = async (u: string) => await fn(u, `together_with('r1')`) as { handle: string; finished: string[] }[];
+  const bests = async (u: string) => await fn(u, `skill_bests('r1', 'n1')`) as { handle: string; score: number; answer: string; at: number; verdict: { wins: boolean; reason: string } | null }[];
+  const best = (score: number, at: number, answer = 'x') => [{ node: 'n1', task: 't', score, at, answer }];
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users values ('${X}'), ('${Y}'), ('${Z}')`);
+    for (const [u, h] of [[X, 'xeyal'], [Y, 'yusif'], [Z, 'zehra']]) await fn(u!, `save_profile('${h}', '{"name":"${h}"}', true)`);
+    await fn(X, `ask_friend('yusif')`); await fn(Y, `answer_friend('xeyal', true)`);
+  });
+
+  it('is closed to visitors, and the tables to everybody', async () => {
+    for (const t of ['together', 'bests', 'verdicts']) for (const u of [X, null]) for (const sql of [`select * from ${t}`, `delete from ${t}`]) await expect(as(u, sql)).rejects.toThrow(/permission denied/);
+    for (const f of ['my_together()', `together_with('r1')`, `skill_bests('r1', 'n1')`, `leave_together('r1')`, `together_map('r1', 'xeyal')`, `share_together('r1', true, null, null, 0, null)`]) await expect(fn(null, f)).rejects.toThrow(/permission denied/);
+    await expect(fn(X, `shares_with('${X}', '${Y}', 'r1')`)).rejects.toThrow(/permission denied/);
+  });
+  it('shows nothing before both share the same map, and never anything to somebody who is not a friend', async () => {
+    await expect(share(X, false, { finished: ['a'] })).rejects.toThrow('not_shared');
+    await share(X, true, { finished: ['a', 'b'], map: { m: 1 }, at: 7, bests: best(80, 5, 'secret of X') });
+    expect(await mates(Y)).toEqual([]); expect(await bests(Y)).toEqual([]); expect(await fn(Y, `together_map('r1', 'xeyal')`)).toBeNull();
+    await share(Y, true, { finished: ['b'] }, 'other'); expect(await mates(Y)).toEqual([]);
+    await share(Y, true, { finished: ['b'] }); await share(Z, true, { finished: ['c'] });
+    expect(await mates(Y)).toMatchObject([{ handle: 'xeyal', finished: ['a', 'b'] }]); expect(await mates(X)).toMatchObject([{ handle: 'yusif' }]);
+    expect(await bests(Y)).toMatchObject([{ handle: 'xeyal', score: 80, answer: 'secret of X' }]);
+    expect(await fn(Y, `together_map('r1', 'xeyal')`)).toEqual({ m: 1 });
+    // An open profile opens no maps.
+    expect(await mates(Z)).toEqual([]); expect(await bests(Z)).toEqual([]); expect(await fn(Z, `together_map('r1', 'xeyal')`)).toBeNull();
+  });
+  it('sends only what is new, and refuses what does not fit', async () => {
+    await share(X, false, { bests: best(90, 6, 'better') });
+    expect(await fn(X, 'my_together()')).toEqual([{ root: 'r1', finished: ['a', 'b'], map_at: 7, bests: [{ node: 'n1', task: 't', score: 90, at: 6 }] }]);
+    await expect(share(X, false, { bests: best(101, 6) })).rejects.toThrow(/check/);
+    await expect(share(X, false, { bests: best(1, 6, 'x'.repeat(12_001)) })).rejects.toThrow(/check/);
+  });
+  it('one verdict for both, only for two equal answers that are still the best ones', async () => {
+    const verdict = (u: string, them: string, mine: number, their: number, wins: boolean, why: string) => fn(u, `save_verdict('r1', 'n1', 't', '${them}', ${mine}, ${their}, ${wins}, '${why}')`);
+    await share(X, false, { bests: best(100, 10) }); await share(Y, false, { bests: best(95, 20) });
+    await expect(verdict(X, 'yusif', 10, 20, true, 'why')).rejects.toThrow('outdated');
+    await share(Y, false, { bests: best(100, 21) });
+    await expect(verdict(X, 'yusif', 10, 20, true, 'why')).rejects.toThrow('outdated');
+    await expect(verdict(Z, 'xeyal', 1, 10, true, 'why')).rejects.toThrow('not_friends');
+    await verdict(X, 'yusif', 10, 21, true, 'names the condition');
+    await verdict(Y, 'xeyal', 21, 10, true, 'a later opinion');
+    expect((await bests(X))[0]!.verdict).toMatchObject({ wins: true, reason: 'names the condition' });
+    expect((await bests(Y))[0]!.verdict).toMatchObject({ wins: false, reason: 'names the condition' });
+    // Lower or later ones change nothing, the earlier one of another device does.
+    await share(Y, false, { bests: best(99, 5) }); await share(Y, false, { bests: best(100, 30) });
+    expect((await bests(X))[0]).toMatchObject({ score: 100, at: 21, verdict: { wins: true } });
+    await share(Y, false, { bests: best(100, 15) });
+    expect((await bests(X))[0]!.verdict).toBeNull();
+    await verdict(Y, 'xeyal', 15, 10, true, 'shorter');
+    expect((await bests(X))[0]!.verdict).toMatchObject({ wins: false, reason: 'shorter' });
+  });
+  it('ends at once when one of them stops, or when they are no longer friends', async () => {
+    await fn(X, `leave_together('r1')`);
+    expect(await mates(Y)).toEqual([]); expect(await bests(Y)).toEqual([]); expect(await mates(X)).toEqual([]);
+    await expect(share(X, false, { finished: [] })).rejects.toThrow('not_shared');
+    await share(X, true, { finished: ['a'], bests: best(50, 40) });
+    expect(await mates(Y)).toHaveLength(1);
+    await fn(Y, `answer_friend('xeyal', false)`);
+    expect(await mates(Y)).toEqual([]); expect(await bests(Y)).toEqual([]);
+    await db.exec(`delete from auth.users where id = '${X}'`);
+    expect((await db.query(`select count(*)::int as n from bests where user_id = '${X}'`)).rows).toEqual([{ n: 0 }]);
+  });
 });

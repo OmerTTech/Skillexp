@@ -10,7 +10,7 @@ const ALONE: Pace = { perMinute: 15, total: 110_000, hurry: 1 };
 /** The public site answers many people at once, and its host stops every request after 60 seconds. */
 export const SHARED: Pace = { perMinute: 60, total: 50_000, hurry: 0.65 };
 /** Silence after which a second model is asked as well, then another every ten seconds. Measured: a map takes about 27 seconds, the rest one to five. */
-const PATIENCE: Record<AiTask, number> = { map: 32_000, expand: 12_000, study: 12_000, review: 15_000, translate: 15_000, questions: 15_000, judge: 18_000 };
+const PATIENCE: Record<AiTask, number> = { map: 32_000, expand: 12_000, study: 12_000, review: 15_000, translate: 15_000, questions: 15_000, judge: 18_000, compare: 15_000, hint: 5_000 };
 
 /** Remembers which models are out of quota or gone, so that nobody waits for an answer that cannot come. */
 function rests() {

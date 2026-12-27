@@ -1,10 +1,10 @@
-import type { AiTask, ExpandAnswer, MapAnswer, ReviewAnswer, StudyAnswer, TranslateAnswer, QuestionsAnswer, JudgeAnswer, requests } from '../domain/ai-schema.ts';
+import type { AiTask, ExpandAnswer, MapAnswer, ReviewAnswer, StudyAnswer, TranslateAnswer, QuestionsAnswer, JudgeAnswer, CompareAnswer, HintAnswer, requests } from '../domain/ai-schema.ts';
 import type { z } from 'zod';
 import { useEffect, useState } from 'react';
 import { ACCOUNTS, bearer, useAccount } from '../sync/account.ts';
 import { getKeys, useKeys } from './keys.ts';
 
-type Answers = { map: MapAnswer; expand: ExpandAnswer; study: StudyAnswer; review: ReviewAnswer; translate: TranslateAnswer; questions: QuestionsAnswer; judge: JudgeAnswer };
+type Answers = { map: MapAnswer; expand: ExpandAnswer; study: StudyAnswer; review: ReviewAnswer; translate: TranslateAnswer; questions: QuestionsAnswer; judge: JudgeAnswer; compare: CompareAnswer; hint: HintAnswer };
 export type AiProblem = 'ai_off' | 'ai_key' | 'ai_quota' | 'ai_failed' | 'slow_down' | 'too_large' | 'offline' | 'sign_in' | 'day_used' | 'key_here' | 'offline_here';
 const PROBLEMS: AiProblem[] = ['ai_off', 'ai_key', 'ai_quota', 'ai_failed', 'slow_down', 'too_large', 'sign_in', 'day_used'];
 export class AiError extends Error {

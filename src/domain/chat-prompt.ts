@@ -225,10 +225,10 @@ My answer:
 ${r.answer}
 """
 
-Answer in ${LANGUAGE_NAME(r.lang)}. Do not flatter me.
-1. A score from 0 to 100 and one sentence why.
-2. What is right.
-3. What is missing or wrong, each point with the correct version.
+Answer in ${LANGUAGE_NAME(r.lang)}. Mark it like a strict and fair exam: do not flatter me, and take no point away without naming the reason.
+1. A score from 0 to 100. Start from 100 and take away exact points for each weakness, such as 3, 7 or 11, without rounding: correctness up to 40, completeness up to 25, reasoning up to 20, exact terms and signs up to 15.
+2. A list of the points I lost: how many, for what, and the correct version. Small details count too.
+3. What is right.
 4. One short question that shows whether I have understood the correction. Wait for my answer to it.`;
 
 /** All texts of a map, numbered, one per line. The numbers bring each translation back to its text. */

@@ -1,5 +1,6 @@
 import type { MapProgress, NodeProgress, SkillMap, SkillNode, Status, Tier } from './types.ts';
 import { childIndex } from './tree.ts';
+import { bestScore, PROVEN } from './tries.ts';
 
 /** Optional skills never hold a parent back: they weigh nothing unless there is nothing else. */
 export const WEIGHTS: Record<Tier, number> = { core: 3, recommended: 1, optional: 0 };
@@ -37,10 +38,10 @@ export const reviewDue = (p: NodeProgress | undefined, now: number): boolean => 
   return now - Math.max(p.completedAt, p.reviewedAt ?? 0) > wait * DAY;
 };
 
-/** 1: finished. 2: also practised. 3: also reviewed later or backed by evidence. */
+/** 1: finished. 2: also practised. 3: also reviewed later, backed by evidence or proven by a practice answer with a high score. */
 export const crownsOf = (p: NodeProgress | undefined): 0 | 1 | 2 | 3 => {
   if (!p?.completedAt) return 0;
-  const extra = (p.practicedAt ? 1 : 0) + (p.reviews > 0 || p.evidence.length > 0 ? 1 : 0);
+  const extra = (p.practicedAt ? 1 : 0) + (p.reviews > 0 || p.evidence.length > 0 || bestScore(p) >= PROVEN ? 1 : 0);
   return (1 + extra) as 1 | 2 | 3;
 };
 

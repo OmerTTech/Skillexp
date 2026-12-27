@@ -12,6 +12,7 @@ Aşağıda sitenin adresi `https://skillexp.netlify.app/` olarak geçiyor. Netli
 2. Proje açılınca sol menüden **SQL Editor** sayfasına gir.
 3. `supabase/migrations/20261227000000_accounts.sql` dosyasının tamamını yapıştır, **Run** de.
 4. Aynısını sırayla `supabase/migrations/20261227010000_friends.sql` ve `supabase/migrations/20261227020000_ai_uses.sql` için yap. Sonuncusu sitedeki AI'ın günlük sayacıdır; o olmadan sitede AI cevap vermez.
+5. Son olarak `supabase/migrations/20261227030000_together.sql` için de yap. Arkadaşla ortak haritayı ve alıştırma sıralamasını açar. O olmadan site çalışır, yalnızca "Birlikte öğren" görünmez.
 
 ## 2. Google ile giriş
 

@@ -50,6 +50,16 @@ input[type='checkbox'] { width: 20px; height: 20px; flex: none; }
 .key.gold { --face: var(--gold); --edge: var(--gold-deep); --on: #2f2203; }
 .key.quiet { background: none; box-shadow: none; color: var(--accent); padding: 8px 10px; min-height: 40px; }
 .key.small { min-height: 38px; padding: 5px 12px 8px; font-size: 14.5px; border-radius: 12px; }
+/* Practice stands out: a dashed line in the colour of the crowns, which a solid one runs over under the pointer. Nothing moves on its own. */
+@property --turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.key.train { position: relative; transition: scale .22s cubic-bezier(.3, 1.6, .5, 1); }
+.key.train::before, .key.train::after { content: ''; position: absolute; inset: -4px; border-radius: 16px; pointer-events: none; }
+.key.train::before { border: 2px dashed color-mix(in oklab, var(--gold), var(--raise) 12%); transition: opacity .3s .12s; }
+.key.train::after { padding: 2.5px; background: conic-gradient(from -90deg, var(--gold) var(--turn), transparent 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); transition: --turn .45s ease-out; }
+.key.train:focus-visible { scale: 1.05; } .key.train:focus-visible::before { opacity: 0; } .key.train:focus-visible::after { --turn: 360deg; }
+@media (hover: hover) { .key.train:hover { scale: 1.05; } .key.train:hover::before { opacity: 0; } .key.train:hover::after { --turn: 360deg; } }
+.crown-lure { opacity: .7; }
+@keyframes crown-lure { 0%, 100% { opacity: .25; } 50% { opacity: 1; filter: drop-shadow(0 0 5px var(--gold)); } }
 .key[aria-pressed='true'], .key[aria-checked='true'] { --face: var(--accent); --edge: color-mix(in oklab, var(--accent), #0b1024 35%); --on: var(--bg); }
 .sheet { background: var(--raise); border-radius: 22px; }
 .meter { height: 14px; border-radius: 9px; background: var(--track); overflow: hidden; }
@@ -102,6 +112,9 @@ aside .nav-item .tile { width: auto; height: calc(100% - 7px); max-height: 36px;
 .node:hover .face { filter: brightness(1.08); }
 .node .name { fill: var(--ink); font-weight: 800; paint-order: stroke; stroke: var(--halo); stroke-linejoin: round; }
 .node.locked .name { fill: var(--muted); }
+/* A friend's mark: the corner opposite the crown, small enough to leave the button as it is. */
+.node .pal { pointer-events: none; } .node .pal circle { fill: var(--hue); stroke: var(--bg); stroke-width: 3; } .node .pal text { fill: var(--face-ink); font-size: 13px; font-weight: 900; text-anchor: middle; }
+.pal-tag { position: absolute; top: -3px; right: -3px; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; border: 2.5px solid var(--bg); background: var(--hue); color: var(--face-ink); font-size: 11px; font-weight: 900; line-height: 1; }
 .node .more { fill: var(--raise); stroke: var(--hue); stroke-width: 3; } .node .more-t { fill: var(--ink); font-size: 15px; font-weight: 900; text-anchor: middle; }
 .node .crown { fill: var(--gold); stroke: var(--bg); stroke-width: 3; stroke-linejoin: round; } .node .crown-t { font-size: 13px; font-weight: 900; fill: #2f2203; text-anchor: middle; }
 .strand { fill: none; stroke-width: 9; stroke-linecap: round; stroke: var(--high); } .strand:nth-of-type(even) { stroke: var(--line); }
@@ -127,14 +140,16 @@ aside .nav-item .tile { width: auto; height: calc(100% - 7px); max-height: 36px;
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='off']) .pop { animation: pop .34s cubic-bezier(.2, 1.4, .4, 1) backwards; }
   :root:not([data-motion='off']) .rise { animation: rise .28s cubic-bezier(.2, .8, .2, 1); }
+  :root:not([data-motion='off']) .crown-lure { animation: crown-lure 1s ease-in-out infinite both; }
   :root:not([data-motion='off']) .bob { animation: bob 1.7s ease-in-out infinite; }
   :root:not([data-motion='off']) .grow-pulse { animation: grow-pulse 1.3s ease-out infinite; }
 }
 :root[data-motion='full'] .pop { animation: pop .34s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 :root[data-motion='full'] .rise { animation: rise .28s cubic-bezier(.2, .8, .2, 1); }
+:root[data-motion='full'] .crown-lure { animation: crown-lure 1s ease-in-out infinite both; }
 :root[data-motion='full'] .bob { animation: bob 1.7s ease-in-out infinite; }
 :root[data-motion='full'] .grow-pulse { animation: grow-pulse 1.3s ease-out infinite; }
-:root[data-motion='off'] *, :root[data-motion='off'] *::before { transition: none !important; }
+:root[data-motion='off'] *, :root[data-motion='off'] *::before, :root[data-motion='off'] *::after { transition: none !important; }
 @keyframes pop { from { transform: scale(.2); opacity: 0; } }
 @keyframes rise { from { transform: translateY(18px); opacity: 0; } }
 @keyframes bob { 50% { transform: translateY(-6px); } }

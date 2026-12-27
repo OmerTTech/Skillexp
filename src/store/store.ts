@@ -7,7 +7,8 @@ import { emptyProgress } from '../domain/progress.ts';
 import { descendantsOf, graft, newId, prune, type Proposal } from '../domain/tree.ts';
 import type { ActivityEvent, Evidence, EventKind, Lang, MapProgress, NodeProgress, SkillMap, SkillNode, Source } from '../domain/types.ts';
 import { fromBackup, toBackup, type Data } from './backup.ts';
-import { merge, mergeMap, mergeProgress, unionEvents } from './merge.ts';
+import { better } from '../domain/tries.ts';
+import { borrow, merge, mergeMap, mergeProgress, unionEvents } from './merge.ts';
 import { clearAll, load, loadAll, saveMany } from './db.ts';
 
 export interface Settings {
@@ -19,9 +20,11 @@ export interface Settings {
   soundStyle: 'glass' | 'soft' | 'click';
   motion: 'system' | 'full' | 'off';
   practice: boolean;
+  /** Friends' marks on the map and the path. */
+  marks: boolean;
   optional: boolean;
 }
-const DEFAULTS: Settings = { lang: 'en', theme: 'dark', pattern: 'radial', sound: true, volume: 0.25, soundStyle: 'glass', motion: 'system', practice: true, optional: false };
+const DEFAULTS: Settings = { lang: 'en', theme: 'dark', pattern: 'radial', sound: true, volume: 0.25, soundStyle: 'glass', motion: 'system', marks: true, practice: true, optional: false };
 const SETTINGS_KEY = 'atlarea.settings';
 
 /** Nobody chose anything in this browser yet, so the first thing to ask is the language. */
@@ -36,7 +39,7 @@ function readSettings(): Settings {
   } catch { return DEFAULTS; }
 }
 
-export type ToastKind = 'timed' | 'timedShort' | 'interviewed' | 'completed' | 'known' | 'whole' | 'redone' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
+export type ToastKind = 'borrowed' | 'timed' | 'timedShort' | 'interviewed' | 'completed' | 'known' | 'whole' | 'redone' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
 export interface Toast { id: number; kind: ToastKind; xp?: number; count?: number; undo?: boolean; redo?: boolean }
 export interface Celebration { id: number; mapId: string; nodeId: string; big: boolean }
 
@@ -74,6 +77,11 @@ interface State extends Data {
   addTime(mapId: string, nodeId: string, day: string, minutes: number): void;
   /** Weak skills become due for review, strong ones count as reviewed. */
   interviewed(mapId: string, weak: string[], strong: string[]): void;
+  /** Keeps a checked practice answer: always as the latest, and as the best one if it is. */
+  tried(mapId: string, nodeId: string, key: string, score: number, answer: string): void;
+  hinted(mapId: string, nodeId: string, key: string, words: string[]): void;
+  /** Takes over what a friend added to the same map. Returns how much. */
+  borrow(mapId: string, theirs: SkillMap): number;
   addEvidence(mapId: string, nodeId: string, e: Omit<Evidence, 'id' | 'at'>): void;
   removeEvidence(mapId: string, nodeId: string, id: string): void;
   openChest(mapId: string, nodeId: string, key: string): void;
@@ -98,14 +106,14 @@ export const useStore = create<State>()((set, get) => {
   const remember = (s: State) => ({ history: [...s.history.slice(1 - HISTORY), data(s)], future: [] });
   const node = (s: State, mapId: string, nodeId: string): NodeProgress => s.progress[mapId]?.[nodeId] ?? emptyProgress();
   const put = (s: State, mapId: string, nodeId: string, p: NodeProgress) => ({ progress: { ...s.progress, [mapId]: { ...s.progress[mapId], [nodeId]: p } } });
-  /** Notes, the own opinion and measured time are not steps in the history, so going back or forth keeps them as they are now. */
+  /** Notes, the own opinion, measured time and checked answers are not steps in the history, so going back or forth keeps them as they are now. */
   const keeping = (s: State, to: Data): Data['progress'] => {
     const out = { ...to.progress };
     for (const [mapId, nodes] of Object.entries(s.progress)) for (const [id, p] of Object.entries(nodes)) {
       const old = out[mapId]?.[id];
-      if ((p.note === undefined && p.selfLevel === undefined && !p.time) || old === p || !to.maps[mapId]?.nodes[id]) continue;
-      if (old && old.note === p.note && old.selfLevel === p.selfLevel && old.time === p.time) continue;
-      out[mapId] = { ...out[mapId], [id]: { ...(old ?? emptyProgress()), ...(p.note === undefined ? {} : { note: p.note }), ...(p.selfLevel === undefined ? {} : { selfLevel: p.selfLevel }), ...(p.time ? { time: p.time } : {}) } };
+      if ((p.note === undefined && p.selfLevel === undefined && !p.time && !p.tries) || old === p || !to.maps[mapId]?.nodes[id]) continue;
+      if (old && old.note === p.note && old.selfLevel === p.selfLevel && old.time === p.time && old.tries === p.tries) continue;
+      out[mapId] = { ...out[mapId], [id]: { ...(old ?? emptyProgress()), ...(p.note === undefined ? {} : { note: p.note }), ...(p.selfLevel === undefined ? {} : { selfLevel: p.selfLevel }), ...(p.time ? { time: p.time } : {}), ...(p.tries ? { tries: p.tries } : {}) } };
     }
     return out;
   };
@@ -219,6 +227,22 @@ export const useStore = create<State>()((set, get) => {
       const p = node(s, mapId, nodeId);
       return { ...put(s, mapId, nodeId, { ...p, time: { ...p.time, [day]: Math.min(1440, (p.time?.[day] ?? 0) + minutes) } }), toast: toast('timed', { count: minutes }) };
     }),
+    tried: (mapId, nodeId, key, score, answer) => set((s) => {
+      if (!has(s, mapId, nodeId)) return s;
+      const p = node(s, mapId, nodeId), old = p.tries?.[key], at = Date.now(), best = better(old?.best, { score, answer: answer.slice(0, 12_000), at })!;
+      return put(s, mapId, nodeId, { ...p, startedAt: p.startedAt ?? at, tries: { ...p.tries, [key]: { ...old, best, last: { score, at } } } });
+    }),
+    hinted: (mapId, nodeId, key, words) => set((s) => {
+      if (!has(s, mapId, nodeId)) return s;
+      const p = node(s, mapId, nodeId);
+      return put(s, mapId, nodeId, { ...p, tries: { ...p.tries, [key]: { ...p.tries?.[key], hint: words } } });
+    }),
+    borrow: (mapId, theirs) => {
+      const s = get(), mine = s.maps[mapId], r = mine && borrow(mine, theirs);
+      if (!r?.added) return 0;
+      set({ ...remember(s), maps: { ...s.maps, [mapId]: { ...r.map, updatedAt: Date.now() } }, toast: toast('borrowed', { count: r.added, undo: true }) });
+      return r.added;
+    },
     interviewed: (mapId, weak, strong) => set((s) => {
       const now = Date.now(), own = { ...s.progress[mapId] };
       for (const id of weak) if (own[id]?.completedAt) own[id] = { ...own[id], weakAt: now };

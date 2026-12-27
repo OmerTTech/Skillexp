@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { mapLangShape } from './text-shape.ts';
+import { marksOf, PART_KEYS } from './tries.ts';
 
 /**
  * Model output is untrusted. What does not fit these shapes never reaches a map, but one bad entry or a few
@@ -40,10 +41,16 @@ export const studyAnswer = z.object({
   practices: some(z.object({ title: text(90).refine(Boolean), detail: text(500), criteria: some(text(160).refine(Boolean), 5, 1) }), 4).catch([]),
 });
 export const reviewAnswer = z.object({
-  score: z.coerce.number().min(0).max(100),
   feedback: text(700),
-  missing: some(text(160).refine(Boolean), 5).catch([]),
+  losses: some(z.object({ part: z.enum(PART_KEYS), points: z.coerce.number().min(0).max(100), what: text(300).refine(Boolean) }), 16),
+  total: z.coerce.number().min(0).max(100).optional().catch(undefined),
+}).transform(({ feedback, losses, total }, ctx) => {
+  // "Wrong" without a single named reason would count as a full score.
+  if (!losses.length && total !== undefined && total < 95) { ctx.addIssue({ code: 'custom', message: 'points without a reason' }); return z.NEVER; }
+  return { feedback, ...marksOf(losses) };
 });
+export const compareAnswer = z.object({ winner: z.coerce.number().int().min(1).max(2), reason: text(700).refine(Boolean) });
+export const hintAnswer = z.object({ words: some(text(60).refine(Boolean), 5, 3) });
 export const questionsAnswer = z.object({ questions: some(z.object({ skill: z.coerce.number().int().min(1), question: text(700).refine(Boolean) }), 10, 1) });
 const VERDICT = z.enum(['strong', 'ok', 'weak']);
 export const judgeAnswer = z.object({ summary: text(700).catch(''), results: some(z.object({ n: z.coerce.number().int().min(1), verdict: VERDICT, feedback: text(700) }), 10, 1) });
@@ -56,6 +63,8 @@ export type ExpandAnswer = z.infer<typeof expandAnswer>;
 export type StudyAnswer = z.infer<typeof studyAnswer>;
 export type TranslateAnswer = z.infer<typeof translateAnswer>;
 export type ReviewAnswer = z.infer<typeof reviewAnswer>;
+export type CompareAnswer = z.infer<typeof compareAnswer>;
+export type HintAnswer = z.infer<typeof hintAnswer>;
 
 const lang = mapLangShape;
 const short = z.string().max(300);
@@ -76,6 +85,10 @@ export const requests = {
   questions: z.object({ lang, map: short, goal: z.string().max(1000).default(''), skills: z.array(short).min(1).max(40), count: z.number().int().min(1).max(8), avoid: z.array(z.string().max(700)).max(24).default([]), seed: z.number().int().min(0).default(0) }),
   judge: z.object({ lang, map: short, goal: z.string().max(1000).default(''), items: z.array(z.object({ skill: short, question: z.string().min(1).max(700), answer: z.string().max(4000) })).min(1).max(8) }),
   review: z.object({ lang, node: short, task: z.string().max(1500), criteria: z.array(short).max(8), answer: z.string().trim().min(1).max(12_000) }),
+  /** Two answers with the same score: which one is better, and why. */
+  compare: z.object({ lang, node: short, task: z.string().max(1500), criteria: z.array(short).max(8), one: z.string().min(1).max(12_000), two: z.string().min(1).max(12_000) }),
+  /** Three to five words to begin with, in the order of a good answer. */
+  hint: z.object({ lang, node: short, task: z.string().max(1500), criteria: z.array(short).max(8) }),
 } as const;
 export type AiTask = keyof typeof requests;
-export const answers = { map: mapAnswer, expand: expandAnswer, study: studyAnswer, review: reviewAnswer, translate: translateAnswer, questions: questionsAnswer, judge: judgeAnswer } as const;
+export const answers = { map: mapAnswer, expand: expandAnswer, study: studyAnswer, review: reviewAnswer, translate: translateAnswer, questions: questionsAnswer, judge: judgeAnswer, compare: compareAnswer, hint: hintAnswer } as const;

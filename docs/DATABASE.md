@@ -14,6 +14,9 @@ Off until `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` are set. Setup: [HESAP-KUR
 | profiles | user name and the card friends see | only through functions |
 | friendships | requests and accepted friends | only through functions |
 | gifts | maps sent to a friend, until answered | only through functions |
+| together | maps a person learns together with friends: finished skills and the map itself | only through functions, only between friends who both share the map |
+| bests | the best practice answer of a person to a task of such a map | same |
+| verdicts | which of two answers with the same score is better, and why | same |
 
 `src/sync/sync.ts` compares three states per record (this device, the cloud, the last common one). What changed on one side is taken over; what changed on both is combined by `src/store/merge.ts`.
 

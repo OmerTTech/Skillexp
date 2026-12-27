@@ -9,6 +9,7 @@ import { useStore } from '../store/store.ts';
 import { friendProblem, sendMap, useFriends } from '../sync/friends.ts';
 import { Dialog, Icon } from './bits.tsx';
 import { Avatar } from './Avatar.tsx';
+import { TogetherBox } from './Together.tsx';
 
 const LONG = 3500;
 export function ShareDialog({ map, onClose }: { map: SkillMap; onClose(): void }) {
@@ -19,6 +20,7 @@ export function ShareDialog({ map, onClose }: { map: SkillMap; onClose(): void }
   return (
     <Dialog title={`${t('shareMap')}: ${name(map.title)}`} onClose={onClose}><p className="mb-6 text-muted">{t('shareWhat')}</p>
       <div className="flex flex-col gap-7">
+        <TogetherBox map={map} />
         {people.length > 0 && <section><h3 className="mb-3 text-lg">{t('shareFriend')}</h3><ul className="flex flex-col gap-2.5">{people.map((p) => { const who = p.name || `@${p.handle}`; return <li key={p.handle} className="flex items-center gap-3"><Avatar name={who} size={38} /><strong className="min-w-0 flex-1 truncate">{who}</strong><button type="button" className="key small" disabled={sent.includes(p.handle)} onClick={() => void send(p.handle, who)}><Icon name={sent.includes(p.handle) ? 'check' : 'send'} size={18} />{t('sendMap')}</button></li>; })}</ul>{note && <p role="status" className="mt-3 font-extrabold">{note}</p>}</section>}
         {link !== '' && <section><h3 className="text-lg">{t('shareLink')}</h3><p className="mb-3 text-sm text-muted">{t(link && link.length > LONG ? 'shareLong' : 'shareLinkHint')}</p><button type="button" className="key go" data-link={link} disabled={!link} onClick={() => copy(link!)}><Icon name={copied ? 'check' : 'link'} />{t(copied ? 'copied' : 'copyLink')}</button></section>}
         <section><h3 className="text-lg">{t('shareFile')}</h3><p className="mb-3 text-sm text-muted">{t('shareFileHint')}</p><button type="button" className="key" onClick={() => void giveFile(`${name(map.title).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) || 'skillexp'}.json`, mapFile(map))}><Icon name="file" />{t('shareFile')}</button></section>

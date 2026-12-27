@@ -30,7 +30,7 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
     <td width="33%" valign="top"><img src="docs/images/icons/streak.svg" width="44" alt=""><br><b>Daily streak</b><br>One small step counts for the day. No lives, no penalties.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Friends</b><br>See who learned today, how long everyone has kept going and what they learn. No leaderboard.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Friends</b><br>See who learned today and learn one map together: a tiny mark shows what a friend has finished, and each practice task has a small ranking with the best answers.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/share.svg" width="44" alt=""><br><b>Share a map</b><br>By link, as a file, or straight to a friend who accepts it.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/profile.svg" width="44" alt=""><br><b>Profile</b><br>CV, LinkedIn and portfolio links next to everything you have finished.</td>
   </tr>
@@ -62,6 +62,7 @@ The answer is measured before it becomes a map: do levels and hours follow a pat
 
 - <b>Plan for this week.</b> Say how many hours you have, and Today shows the skills that fit.
 - <b>Study timer.</b> Press <b>Start timer</b> on a skill. Growth compares the estimate with your real time.
+- <b>Practice like an exam.</b> Type or speak an answer and get a score out of 100. Every lost point has its reason beside it. Your best result stays, key words help you begin, and between friends with the same score the AI says whose answer is better and why.
 - <b>Interview.</b> Real interview questions about the skills you finished, in your own chat assistant or right on the site. Type or speak your answers. Weak skills go to your reviews.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> A closer look
@@ -193,7 +194,7 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
     <td width="33%" valign="top"><img src="docs/images/icons/streak.svg" width="44" alt=""><br><b>Günlük seri</b><br>Bir kiçik addım o günü sayır. Can itirmək və cəza yoxdur.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Dostlar</b><br>Bu gün kim öyrənib, kim neçə gündür davam edir, nə öyrənir: hamısı görünür. Liderlər cədvəli yoxdur.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Dostlar</b><br>Bu gün kimin öyrəndiyini gör, bir xəritəni birlikdə öyrən: kiçik nişan dostunun nəyi bitirdiyini göstərir, hər məşq tapşırığında isə ən yaxşı cavabların sıralaması var.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/share.svg" width="44" alt=""><br><b>Xəritəni paylaş</b><br>Keçidlə, faylla və ya birbaşa dostuna göndər, o da qəbul etsin.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/profile.svg" width="44" alt=""><br><b>Profil</b><br>CV, LinkedIn və portfolio keçidlərin bitirdiyin bacarıqlarla bir yerdə.</td>
   </tr>
@@ -225,6 +226,7 @@ Cavab xəritəyə çevrilməzdən əvvəl yoxlanılır: səviyyələr və saatla
 
 - <b>Bu həftənin planı.</b> Neçə saatın olduğunu de, “Bu gün” səhifəsi ona sığan bacarıqları göstərsin.
 - <b>Vaxt sayğacı.</b> Bacarıqda <b>Vaxt tut</b> düyməsini bas. İnkişaf səhifəsi təxmini vaxtla gerçək vaxtını müqayisə edir.
+- <b>İmtahan kimi məşq.</b> Cavabını yaz və ya səslə de, 100 üzərindən bal al. İtən hər balın səbəbi yanında yazılır. Ən yaxşı nəticən qalır, açar sözlər başlamağa kömək edir, bal eyni olanda isə AI hansı cavabın niyə daha yaxşı olduğunu deyir.
 - <b>Müsahibə.</b> Bitirdiyin bacarıqlardan real müsahibə sualları: öz AI söhbətində və ya birbaşa saytda. Yazaraq və ya səslə cavab ver. Zəif çıxanlar təkrar siyahına düşür.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yaxından bax
@@ -356,7 +358,7 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
     <td width="33%" valign="top"><img src="docs/images/icons/streak.svg" width="44" alt=""><br><b>Günlük seri</b><br>Küçük bir adım o günü sayar. Can ve ceza yok.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Arkadaşlar</b><br>Bugün kim öğrendi, kim kaç gündür devam ediyor, ne öğreniyor, hepsi görünür. Liderlik tablosu yok.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/friends.svg" width="44" alt=""><br><b>Arkadaşlar</b><br>Bugün kimin öğrendiğini gör, bir haritayı birlikte öğren: küçük bir işaret arkadaşının neyi bitirdiğini gösterir, her pratik görevinde de en iyi cevapların sıralaması var.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/share.svg" width="44" alt=""><br><b>Harita paylaş</b><br>Bağlantıyla, dosyayla ya da doğrudan arkadaşına gönder, o da kabul etsin.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/profile.svg" width="44" alt=""><br><b>Profil</b><br>CV, LinkedIn ve portfolyo bağlantıların, bitirdiğin becerilerle bir arada.</td>
   </tr>
@@ -388,6 +390,7 @@ Cevap haritaya dönüşmeden önce ölçülür: seviyeler ve saatler kalıpla m�
 
 - <b>Bu haftanın planı.</b> Kaç saatin olduğunu söyle, “Bugün” sayfası ona sığan becerileri göstersin.
 - <b>Süre sayacı.</b> Beceride <b>Süre tut</b> düğmesine bas. Gelişim sayfası tahmini süreyle gerçek süreni karşılaştırır.
+- <b>Sınav gibi pratik.</b> Cevabını yaz ya da sesle söyle, 100 üzerinden puan al. Kaybettiğin her puanın nedeni yanında yazar. En iyi sonucun kalır, anahtar kelimeler başlamana yardım eder, puan eşitse AI hangi cevabın neden daha iyi olduğunu söyler.
 - <b>Mülakat.</b> Bitirdiğin becerilerden gerçek mülakat soruları: kendi AI sohbetinde veya doğrudan sitede. Yazarak veya sesle cevap ver. Zayıf çıkanlar tekrar listene düşer.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yakından bak

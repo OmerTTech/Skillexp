@@ -81,7 +81,7 @@ createServer((req, res) => {
       // The functions of the friends service, called the way PostgREST does it: by name, with named arguments.
       const call = url.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1];
       if (call && call !== 'delete_account') {
-        const names = Object.keys(body), values = names.map((k) => (body[k] !== null && typeof body[k] === 'object' ? JSON.stringify(body[k]) : body[k]));
+        const names = Object.keys(body), values = names.map((k) => (body[k] !== null && (typeof body[k] === 'object' || k === 'p_title') ? JSON.stringify(body[k]) : body[k]));
         const [row] = await rows(sub ?? '', `select ${call}(${names.map((k, i) => `${k.replace(/\W/g, '')} => $${i + 1}`).join(', ')}) as out`, values) as { out: unknown }[];
         return send(200, row?.out ?? null);
       }

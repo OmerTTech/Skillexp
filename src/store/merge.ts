@@ -1,5 +1,6 @@
 import { XP } from '../domain/game.ts';
 import { createsCycle } from '../domain/tree.ts';
+import { mergeTries } from '../domain/tries.ts';
 import type { ActivityEvent, MapProgress, NodeProgress, SkillMap } from '../domain/types.ts';
 import type { Data } from './backup.ts';
 
@@ -7,6 +8,19 @@ const later = (a?: number, b?: number) => (a && b ? Math.max(a, b) : a ?? b);
 const earlier = (a?: number, b?: number) => (a && b ? Math.min(a, b) : a ?? b);
 /** Both devices may already hold the same minutes, so a day is not added up. */
 const longest = (a?: Record<string, number>, b?: Record<string, number>) => (a && b ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map((d) => [d, Math.max(a[d] ?? 0, b[d] ?? 0)])) : a ?? b);
+
+/** The own map with what a friend added to theirs: new skills, and goals or tasks where the own skill has none. */
+export function borrow(mine: SkillMap, theirs: SkillMap): { map: SkillMap; added: number } {
+  const map = mergeMap({ ...mine, updatedAt: Infinity }, theirs), before = Object.keys(mine.nodes).length;
+  let added = Object.keys(map.nodes).length - before;
+  for (const [id, n] of Object.entries(theirs.nodes)) {
+    const own = mine.nodes[id];
+    if (!own || own.practices?.length || !n.practices?.length) continue;
+    map.nodes[id] = { ...own, practices: n.practices, ...(own.objectives?.length || !n.objectives ? {} : { objectives: n.objectives }), ...(own.summary || !n.summary ? {} : { summary: n.summary }) };
+    added++;
+  }
+  return { map: { ...map, updatedAt: mine.updatedAt }, added };
+}
 
 /** Nothing learned on either device is lost: the further one wins, and different notes are both kept. */
 function mergeNode(a: NodeProgress, b: NodeProgress): NodeProgress {
@@ -18,7 +32,7 @@ function mergeNode(a: NodeProgress, b: NodeProgress): NodeProgress {
   const known = !!completedAt && (!a.completedAt || !!a.known) && (!b.completedAt || !!b.known);
   const all = {
     learned: Math.max(a.learned, b.learned), reviews: Math.max(a.reviews, b.reviews), evidence: [...a.evidence, ...b.evidence.filter((e) => !ids.has(e.id))],
-    startedAt: earlier(a.startedAt, b.startedAt), practicedAt: later(a.practicedAt, b.practicedAt), completedAt, reviewedAt: later(a.reviewedAt, b.reviewedAt), weakAt: later(a.weakAt, b.weakAt), time: longest(a.time, b.time),
+    startedAt: earlier(a.startedAt, b.startedAt), practicedAt: later(a.practicedAt, b.practicedAt), completedAt, reviewedAt: later(a.reviewedAt, b.reviewedAt), weakAt: later(a.weakAt, b.weakAt), time: longest(a.time, b.time), tries: mergeTries(a.tries, b.tries),
     selfLevel: a.selfLevel || b.selfLevel, note, known: known || undefined,
   };
   return Object.fromEntries(Object.entries(all).filter(([, v]) => v !== undefined)) as unknown as NodeProgress;

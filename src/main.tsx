@@ -7,9 +7,11 @@ import './lib/device.ts';
 import { watchUpdates } from './lib/update.ts';
 import { startAccounts } from './sync/account.ts';
 import { startFriends } from './sync/friends.ts';
+import { startTogether } from './sync/together.ts';
 import { App } from './ui/App.tsx';
 
 startFriends();
+startTogether();
 void useStore.getState().init().then(startAccounts);
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void watchUpdates().catch(() => { /* Works without it, only less instantly. */ });

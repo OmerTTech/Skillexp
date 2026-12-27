@@ -316,7 +316,6 @@ test('learning path: finish a skill, practise, open the chest @phone', async ({ 
     await page.getByRole('button', { name: 'Close' }).click();
   }
   await page.getByRole('button', { name: 'Practice, Ready to start' }).first().click();
-  await page.getByRole('dialog').getByRole('checkbox').first().check();
   await page.getByRole('button', { name: 'I finished the practice' }).click();
   await page.getByRole('button', { name: 'Chest, Ready to start' }).first().click();
   await page.getByRole('button', { name: 'Open the chest' }).click();
@@ -1122,6 +1121,150 @@ test('friends: request, shared streak, profile, and a map that is sent and accep
   await A.reload();
   await expect(A.getByText('Accepted', { exact: true })).toBeVisible();
   if (process.env.SHOTS) for (const [p, n] of [[A, 'a'], [B, 'b']] as const) { await p.goto(`${site}/#/friends`); await p.waitForTimeout(900); await p.screenshot({ path: `${process.env.SHOTS}/f-${info.project.name}-${n}.png` }); await p.goto(`${site}/#/profile`); await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/p-${info.project.name}-${n}.png` }); }
+  expect(errors).toEqual([]);
+  await one.close(); await two.close();
+});
+
+test('a small map leaves room for the buttons beside it @phone', async ({ page }) => {
+  await start(page);
+  for (const names of [['Knife', 'Heat', 'Salt'], ['Knife', 'Heat', 'Salt', 'Oil', 'Dough'], ['Knife', 'Heat']]) {
+    await page.evaluate(() => { location.hash = '#/new'; });
+    await page.getByLabel('Subject', { exact: true }).fill('Cooking');
+    await page.getByLabel('Paste the answer here').fill(names.map((n) => `- ${n}`).join('\n'));
+    await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+    await expect(page.locator('.node')).toHaveCount(names.length + 1);
+    await expect.poll(() => page.evaluate(() => {
+      const box = (e: Element) => e.getBoundingClientRect(), tools = [...document.querySelectorAll('[aria-label="Zoom in"], [aria-label="Zoom out"]')].map(box);
+      return [...document.querySelectorAll('.node .face')].map(box).filter((f) => tools.some((t) => t.width && f.right > t.left && f.left < t.right && f.bottom > t.top && f.top < t.bottom) || f.left < 0 || f.right > innerWidth).length;
+    })).toBe(0);
+  }
+});
+
+/** Opens the practice window of a skill on the path. */
+const practise = async (p: Page, name: string) => {
+  await p.locator(`.stop[aria-label^="${name},"]`).first().click();
+  await p.locator('[data-panel]').getByRole('button', { name: /^Practise/ }).first().click();
+  return p.getByRole('dialog');
+};
+test('practice: marked like an exam, the best result stays, key words only on demand @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByLabel('Subject', { exact: true }).fill('Cooking');
+  await page.getByLabel('Paste the answer here').fill('- Knife\n- Heat');
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(skill(page, 'Knife')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/path'; });
+  const box = await practise(page, 'Knife'), check = box.getByRole('button', { name: /With the site’s own AI$/ });
+  await expect(box.getByText('Not yet')).toHaveCount(2);
+  await expect(box.getByRole('checkbox')).toHaveCount(0);
+  await expect(box.getByText('posture')).toHaveCount(0);
+  await box.getByRole('button', { name: 'Key words' }).click();
+  await expect(box.getByRole('listitem')).toHaveText(['posture', '→finger', '→tone']);
+  await box.getByRole('button', { name: 'Hide the key words' }).click();
+  await expect(box.getByText('posture')).toHaveCount(0);
+
+  const field = box.getByLabel('Your answer or what you did (optional)'), result = box.locator('[role=status]').filter({ hasText: 'Correctness' });
+  await field.fill('Pinch the blade.');
+  await expect(check).toHaveClass(/ go/);
+  await check.click();
+  await expect(result).toContainText('83/100'); await expect(result).toContainText('−14The reason is missing. (Reasoning)'); await expect(result).toContainText('6/20');
+  await field.fill('Pinch the blade, because it is steadier.');
+  await check.click();
+  await expect(box.getByText('A new best result!')).toBeVisible(); await expect(result).toContainText('No points lost.');
+  await field.fill('Pinch it.');
+  await check.click();
+  const halves = box.locator('.grid-cols-2').first();
+  await expect(halves).toHaveText(/My best result100\/100.*Result now83\/100/);
+  // The better answer opens above the field for the new one.
+  await box.getByRole('button', { name: 'Show the answer: Me' }).click();
+  await expect(box.locator('textarea').first()).toHaveValue('Pinch the blade, because it is steadier.');
+  await expect(box.locator('textarea').nth(1)).toHaveValue('Pinch it.');
+  if (process.env.SHOT) await box.screenshot({ path: `${process.env.SHOT}/exam-${test.info().project.name}.png` });
+  await page.reload();
+  const again = await practise(page, 'Knife');
+  await expect(again.locator('.grid-cols-2').first()).toHaveText(/100\/100.*83\/100/);
+  expect(errors).toEqual([]);
+});
+
+test('learning together: marks of a friend on the map, hidden answers, one verdict on equal scores @phone', async ({ browser }, info) => {
+  test.setTimeout(150_000);
+  const id = `${info.project.name}${info.retry}${Date.now().toString(36)}`.replace(/\W/g, ''), a = `c_${id}`.slice(0, 20), b = `d_${id}`.slice(0, 20);
+  const one = await browser.newContext(info.project.use), two = await browser.newContext(info.project.use), A = await one.newPage(), B = await two.newPage(), errors: string[] = [];
+  for (const p of [A, B]) p.setDefaultTimeout(12_000);
+  for (const p of [A, B]) p.on('pageerror', (e) => errors.push(e.message));
+  await Promise.all(([[A, a, 'Aysel'], [B, b, 'Babek']] as const).map(async ([p, handle, name]) => {
+    await p.goto(`${site}/`); await language(p, 'en');
+    await p.evaluate(() => { location.hash = '#/new'; });
+    if (p === A) {
+      await p.getByLabel('Subject', { exact: true }).fill('Cooking');
+      await p.getByLabel('Paste the answer here').fill('- Knife\n- Heat\n- Salt');
+      await p.getByRole('button', { name: 'Create the map', exact: true }).click();
+      await expect(skill(p, 'Knife')).toBeVisible();
+    }
+    await signIn(p, handle);
+    await p.goto(`${site}/#/friends`);
+    await p.getByLabel('Your name').fill(name); await p.getByLabel('User name').fill(handle);
+    await p.getByRole('button', { name: 'Save' }).click();
+    await expect(p.getByText(`@${handle}`)).toBeVisible();
+  }));
+  await A.getByLabel('Your friend’s user name').fill(b);
+  await A.getByRole('button', { name: 'Send a request' }).click();
+  await expect(A.getByText('Request sent')).toBeVisible();
+  await B.reload(); await B.getByRole('button', { name: 'Accept' }).click();
+  await expect(B.getByText('Not yet today')).toBeVisible();
+
+  // Aysel shares the map and sends it. Until Babek joins she is alone.
+  await A.reload(); await expect(A.getByRole('link', { name: 'Babek', exact: true })).toBeVisible();
+  await A.evaluate(() => { location.hash = '#/map'; });
+  await A.getByRole('button', { name: 'Share this map', exact: true }).click();
+  await A.getByRole('dialog').getByRole('button', { name: 'Learn together' }).click();
+  await expect(A.getByRole('dialog')).toContainText('Nobody has joined yet.');
+  await A.getByRole('dialog').getByRole('button', { name: 'Send a map', exact: true }).click();
+  await expect(A.getByText('Sent to Babek')).toBeVisible();
+  await A.getByRole('button', { name: 'Close' }).click();
+  await A.evaluate(() => { location.hash = '#/path'; });
+  let box = await practise(A, 'Knife');
+  await box.getByRole('textbox').last().fill('Pinch it, because it is steadier.');
+  await box.getByRole('button', { name: /With the site’s own AI$/ }).click();
+  await expect(box.getByText('No points lost.')).toBeVisible();
+  await box.getByRole('button', { name: 'Close' }).click();
+  await A.locator('[data-panel]').getByRole('button', { name: /^I finished this/ }).click();
+
+  await B.reload();
+  await B.getByRole('button', { name: 'Learn together' }).click();
+  await expect(skill(B, 'Knife')).toBeVisible();
+  await expect(async () => { await B.reload(); await expect(B.locator('.node[aria-label*="Finished by friends: Aysel"] .pal')).toHaveCount(1, { timeout: 12_000 }); }).toPass({ timeout: 60_000 });
+  await expect(B.locator('.node .pal text')).toHaveText('A');
+  if (process.env.SHOT) await B.screenshot({ path: `${process.env.SHOT}/mates-${info.project.name}.png` });
+  await B.evaluate(() => { location.hash = '#/path'; });
+  await expect(B.locator('.stop .pal-tag')).toHaveText('A');
+
+  // The answer of the friend is there, but not shown. The same score starts one comparison, and both read the same verdict.
+  box = await practise(B, 'Knife');
+  const rows = box.locator('ol > li').filter({ hasText: '/100' });
+  await expect(rows).toHaveText([/#1.*Aysel.*100\/100/]);
+  await expect(box.locator('textarea')).toHaveCount(1);
+  await box.getByRole('textbox').last().fill('Pinch it, because of the condition of the blade.');
+  await box.getByRole('button', { name: /With the site’s own AI$/ }).click();
+  await expect(rows).toHaveText([/#1.*Me.*100\/100/, /#2.*Aysel.*100\/100.*your answer is better\.Only the better answer names the condition\./], { timeout: 20_000 });
+  await box.getByRole('button', { name: 'Show the answer: Aysel' }).click(); await box.getByRole('button', { name: 'Show the answer: Me' }).click();
+  await expect(box.locator('textarea')).toHaveCount(3);
+  expect(await box.locator('textarea').evaluateAll((l) => l.map((x) => (x as HTMLTextAreaElement).value))).toEqual(['Pinch it, because of the condition of the blade.', 'Pinch it, because it is steadier.', 'Pinch it, because of the condition of the blade.']);
+  if (process.env.SHOT) await box.screenshot({ path: `${process.env.SHOT}/rank-${info.project.name}.png` });
+  await A.reload();
+  box = await practise(A, 'Knife');
+  await expect(box.locator('ol > li').filter({ hasText: '/100' })).toHaveText([/#1.*Babek.*100\/100.*Babek gave the better answer\.Only the better answer names the condition\./, /#2.*Me/], { timeout: 20_000 });
+  await box.getByRole('button', { name: 'Close' }).click();
+
+  // Whoever stops is gone from the other one's map.
+  await B.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await B.evaluate(() => { location.hash = '#/map'; });
+  await B.getByRole('button', { name: 'Share this map', exact: true }).click();
+  await B.getByRole('dialog').getByRole('button', { name: 'Stop sharing' }).click();
+  await expect(B.getByRole('dialog').getByRole('button', { name: 'Learn together' })).toBeVisible();
+  await A.reload();
+  box = await practise(A, 'Knife');
+  await expect(box.getByText('My best result')).toBeVisible();
+  await expect(box.getByText('Ranking')).toHaveCount(0);
   expect(errors).toEqual([]);
   await one.close(); await two.close();
 });

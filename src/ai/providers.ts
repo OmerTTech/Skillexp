@@ -32,9 +32,11 @@ const ROUTES: Record<AiTask, string> = {
   review: 'gemini-helium,gemini-3.5-flash-lite,openai/gpt-oss-120b',
   questions: 'gemini-3.5-flash-lite,gemini-helium,openai/gpt-oss-120b',
   judge: 'gemini-helium,gemini-3.5-flash-lite,openai/gpt-oss-120b',
+  compare: 'gemini-helium,gemini-3.5-flash-lite,openai/gpt-oss-120b',
+  hint: 'gemini-3.5-flash-lite,openai/gpt-oss-120b,openai/gpt-oss-20b',
 };
 /** How long a model may think. Opening one branch must feel quick; a whole map may take its time. */
-const EFFORT: Record<AiTask, 'low' | 'medium'> = { map: 'medium', expand: 'low', study: 'low', review: 'medium', translate: 'low', questions: 'low', judge: 'medium' };
+const EFFORT: Record<AiTask, 'low' | 'medium'> = { map: 'medium', expand: 'low', study: 'low', review: 'medium', translate: 'low', questions: 'low', judge: 'medium', compare: 'medium', hint: 'low' };
 
 const list = (v: string | undefined, fallback: string) => (v?.trim() || fallback).split(',').map((s) => s.trim()).filter(Boolean);
 const key = (v: string | undefined) => v?.trim() || undefined;

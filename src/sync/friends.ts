@@ -31,6 +31,8 @@ export async function loadFriends(): Promise<void> {
   catch (e) { if (mine !== asked) return; console.warn('[friends]', (e as Error).message); if (useFriends.getState().state === 'idle') useFriends.setState({ state: 'failed' }); }
 }
 
+/** Runs after the friends are known and the own card is up to date. */
+export const afterFriends = new Set<() => void>();
 let shown = '';
 /** Tells friends what is new. Sends nothing until a user name was chosen, and nothing twice. */
 async function publish(handle: string, open: boolean): Promise<void> {
@@ -47,6 +49,7 @@ const refresh = async () => {
   await loadFriends();
   const { me } = useFriends.getState();
   if (me) await publish(me.handle, me.open).catch((e: Error) => console.warn('[friends]', e.message));
+  if (me) afterFriends.forEach((f) => f());
 };
 export function startFriends() {
   if (!ACCOUNTS) return;

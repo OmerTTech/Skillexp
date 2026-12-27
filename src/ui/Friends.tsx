@@ -6,6 +6,7 @@ import { go, href } from '../lib/route.ts';
 import { useStore } from '../store/store.ts';
 import { ACCOUNTS, CloudError, useAccount } from '../sync/account.ts';
 import { answerFriend, askFriend, friendProblem, loadFriends, refuseGift, saveHandle, sendMap, takeGift, useFriends, type Person } from '../sync/friends.ts';
+import { learnTogether, useTogether } from '../sync/together.ts';
 import { Dialog, Field, Icon } from './bits.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Days, Flame, useStreak } from './Streak.tsx';
@@ -53,7 +54,7 @@ function Choose() {
 
 function Circle() {
   const { t, name } = useT(), { me, people, gifts } = useFriends();
-  const [handle, setHandle] = useState(''), [note, setNote] = useState<{ text: string; bad?: boolean }>(), [busy, setBusy] = useState(false), [copied, copy] = useCopy();
+  const [handle, setHandle] = useState(''), [note, setNote] = useState<{ text: string; bad?: boolean }>(), [busy, setBusy] = useState(false), [copied, copy] = useCopy(), both = useTogether((s) => s.state === 'ready');
   const run = async (work: () => Promise<string | void>) => { setBusy(true); setNote(undefined); try { const text = await work(); if (text) setNote({ text }); } catch (e) { setNote({ text: t(friendProblem(e)), bad: true }); } setBusy(false); };
   const asking = people.filter((p) => p.state === 'asks'), friends = people.filter((p) => p.state === 'friend'), asked = people.filter((p) => p.state === 'asked'), coming = gifts.filter((g) => !g.mine), going = gifts.filter((g) => g.mine);
   const who = (p: { name: string; handle: string }) => p.name || `@${p.handle}`;
@@ -63,8 +64,8 @@ function Circle() {
         {asking.map((p) => <li key={p.handle} className="sheet flex flex-wrap items-center gap-4 p-4"><Avatar name={who(p)} size={44} /><p className="min-w-32 flex-1"><strong className="block">{who(p)}</strong><span className="text-sm text-muted">@{p.handle}</span></p>
           <button type="button" className="key small go" disabled={busy} onClick={() => void run(() => answerFriend(p.handle, true))}>{t('accept')}</button><button type="button" className="key small" disabled={busy} onClick={() => void run(() => answerFriend(p.handle, false))}>{t('decline')}</button></li>)}
         {coming.map((g) => <li key={g.id} className="sheet flex flex-wrap items-center gap-4 p-4"><span className="grid size-11 place-items-center rounded-2xl bg-high"><Icon name="map" /></span><p className="min-w-32 flex-1"><strong className="block">{name(g.title)}</strong><span className="text-sm text-muted">{t('mapFrom', { name: who(g) })}, {t('skillsCount', { n: g.skills })}</span></p>
-          <button type="button" className="key small go" disabled={busy} onClick={() => void run(async () => { go('map', await takeGift(g)); })}>{t('accept')}</button><button type="button" className="key small" disabled={busy} onClick={() => void run(() => refuseGift(g))}>{t('decline')}</button></li>)}
-      </ul></section>}
+          {both && <button type="button" className="key small go" disabled={busy} onClick={() => void run(async () => { const id = await takeGift(g); await learnTogether(useStore.getState().maps[id]!); go('map', id); })}><Icon name="friends" size={18} />{t('learnTogether')}</button>}<button type="button" className={`key small ${both ? '' : 'go'}`} disabled={busy} onClick={() => void run(async () => { go('map', await takeGift(g)); })}>{t('accept')}</button><button type="button" className="key small" disabled={busy} onClick={() => void run(() => refuseGift(g))}>{t('decline')}</button></li>)}
+      </ul>{both && coming.length > 0 && <p className="mt-3 text-sm text-muted"><strong>{t('learnTogether')}:</strong> {t('togetherWhat')}</p>}</section>}
       <section><h2 className="mb-3 text-xl">{t('friendAdd')}</h2>
         <form className="flex max-w-xl flex-wrap gap-3" onSubmit={(e) => { e.preventDefault(); void run(async () => { const r = await askFriend(handle); setHandle(''); return t(r === 'friend' ? 'friendNow' : 'friendAsked'); }); }}>
           <input className="!w-auto min-w-48 flex-1" aria-label={t('friendAddHint')} placeholder={t('friendAddHint')} value={handle} maxLength={21} autoCapitalize="none" autoComplete="off" spellCheck={false} onChange={(e) => setHandle(e.target.value)} /><button className="key go" disabled={busy || !handle.trim()}>{t('friendAsk')}</button></form>

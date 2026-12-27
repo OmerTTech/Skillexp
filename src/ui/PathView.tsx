@@ -11,6 +11,7 @@ import { useAssist, useEval, usePanelKeys } from './hooks.ts';
 import { MapLanguage } from './MapLanguage.tsx';
 import { NodePanel } from './NodePanel.tsx';
 import { PracticeDialog } from './Practice.tsx';
+import { markOf, Pal, useMates } from './Together.tsx';
 
 const STEP = 126, INNER = 96, SHIFT = 15;
 /** An opened skill below a stop. `depth` 1 is a direct child of the stop. */
@@ -68,6 +69,8 @@ export function PathView({ map, nodeId }: { map: SkillMap; nodeId?: string | und
     if (!more || (selected && matchMedia('(min-width: 1024px)').matches)) setSelected(id);
   };
   const sections = useMemo(() => buildPath(map, centerId, { practice: withPractice, optional, level: Math.max(ev.unlocked, map.nodes[centerId]!.level) }), [map, centerId, withPractice, optional, ev.unlocked]);
+  const mates = useMates(map, true), marks = useStore((x) => x.settings.marks);
+  const also = (id: string) => { const who = marks ? mates.filter((m) => m.finished.has(id)) : []; return who.length ? `, ${t('alsoDone', { name: who.map((m) => m.name).join(', ') })}` : ''; };
   const isDone = (s: Stop) => s.kind === 'chest' ? !!chests[`${map.id}/${s.id}`] : s.kind === 'practice' ? !!progress?.[s.nodeId]?.practicedAt : ev.nodes.get(s.nodeId)!.crowns > 0;
   const chestReady = (sec: Section) => sec.stops.every((s) => s.kind !== 'learn' || isDone(s));
   const stops = sections.flatMap((s) => s.stops), count = stops.filter(isDone).length;
@@ -110,16 +113,17 @@ export function PathView({ map, nodeId }: { map: SkillMap; nodeId?: string | und
                     return (
                       <div key={s.id} data-now={s.id === current || undefined} className="absolute left-1/2" style={{ top: tops[i], transform: `translateX(${x - 39}px)` }}>
                         {s.id === current && <div className="bob absolute -top-9 left-1/2 z-[5] -ml-[39px] w-[78px] text-center"><span className="bubble inline-block">{s.kind === 'learn' && e.pct === 100 ? t('finish') : t('start')}</span></div>}
-                        <button type="button" className={`stop ${more ? 'deep' : ''} ${done ? 'done' : locked ? 'locked' : ''}`} {...(more ? { 'aria-expanded': opened, title: t('subPathTip') } : {})} aria-label={`${text}, ${done ? t('st_completed') : locked ? t('st_locked') : t('st_available')}`}
+                        <button type="button" className={`stop ${more ? 'deep' : ''} ${done ? 'done' : locked ? 'locked' : ''}`} {...(more ? { 'aria-expanded': opened, title: t('subPathTip') } : {})} aria-label={`${text}, ${done ? t('st_completed') : locked ? t('st_locked') : t('st_available')}${s.kind === 'learn' ? also(s.nodeId) : ''}`}
                           onClick={() => s.kind === 'learn' ? press(s.nodeId, more) : s.kind === 'practice' ? setPractice(n) : setChest({ section: sec, stop: s })}>
                           {s.kind === 'learn' && !done && !locked && e.pct > 0 ? <span className="text-lg tabular-nums">{e.pct}%</span> : <Icon size={32} name={s.kind === 'chest' ? 'chest' : s.kind === 'practice' ? 'dumbbell' : done ? 'check' : locked ? 'lock' : 'play'} />}
+                          {marks && s.kind === 'learn' && <Pal mark={markOf(mates, s.nodeId)} />}
                         </button>
                         {opened && <ol className="absolute left-[7px]" style={{ top: STEP - 8 }}>{below(s.nodeId).map((c) => {
                           // Each layer stands a little further out and is a little smaller; the names stay in one line.
                           const id = c.n.id, ce = ev.nodes.get(id)!, cDone = ce.crowns > 0, cLocked = ce.status === 'locked', out = Math.min(c.depth - 1, 4), size = 1 - Math.min(c.depth - 1, 3) * 0.13;
                           return <li key={id} aria-level={c.depth} className="rise absolute left-0" style={{ top: c.top, height: c.height }}>
                             <button type="button" className={`stop inner ${c.more ? 'deep' : ''} ${cDone ? 'done' : cLocked ? 'locked' : ''}`} style={{ translate: `${(right ? -1 : 1) * out * SHIFT}px 0`, scale: String(size) }} {...(c.more ? { 'aria-expanded': c.opened, title: t('subPathTip') } : {})}
-                              aria-label={`${name(c.n.title)}, ${cDone ? t('st_completed') : cLocked ? t('st_locked') : t('st_available')}`} onClick={() => press(id, c.more)}>{!cDone && !cLocked && ce.pct > 0 ? <span className="text-sm tabular-nums">{ce.pct}%</span> : <Icon size={24} name={cDone ? 'check' : cLocked ? 'lock' : 'play'} />}</button>
+                              aria-label={`${name(c.n.title)}, ${cDone ? t('st_completed') : cLocked ? t('st_locked') : t('st_available')}${also(id)}`} onClick={() => press(id, c.more)}>{!cDone && !cLocked && ce.pct > 0 ? <span className="text-sm tabular-nums">{ce.pct}%</span> : <Icon size={24} name={cDone ? 'check' : cLocked ? 'lock' : 'play'} />}{marks && <Pal mark={markOf(mates, id)} />}</button>
                             <p className={`absolute top-3 w-[118px] text-sm font-extrabold leading-tight sm:w-44 ${right ? 'left-[84px]' : 'right-[84px] text-right'} ${cLocked ? 'text-muted' : ''}`}>{name(c.n.title)}
                               {c.more && <a className="block text-accent hover:underline" href={href('path', map.id, id)} title={t('openSubPath')}>{t(c.opened ? 'openSubPath' : 'subPath')}</a>}
                               {c.opened && <button type="button" className="text-accent hover:underline" onClick={() => setSelected(id)}>{t('skillDetails')}</button>}</p>

@@ -17,7 +17,11 @@ const map = z.object({
   rootId: z.string(), nodes: z.record(z.string(), node), source, lang: mapLangShape, langs: z.array(langShape).max(3).optional(), keep: z.array(langShape).max(3).optional(), goal: z.string().optional(), known: z.string().optional(),
   weeklyHours: z.number().optional(), due: z.iso.date().optional(), openLevel: z.number().optional(), createdAt: z.number(), updatedAt: z.number(), version: z.number(),
 });
+const attempts = z.object({
+  best: z.object({ score: z.number().int().min(0).max(100), answer: z.string().max(12_000), at: z.number() }).optional(), last: z.object({ score: z.number().int().min(0).max(100), at: z.number() }).optional(), hint: z.array(z.string().max(80)).max(5).optional(),
+});
 const progress = z.object({
+  tries: z.record(z.string().max(80), attempts).optional(),
   learned: z.number().min(0).max(100), startedAt: z.number().optional(), practicedAt: z.number().optional(), completedAt: z.number().optional(), known: z.boolean().optional(),
   reviews: z.number().min(0), reviewedAt: z.number().optional(), weakAt: z.number().optional(), time: z.record(z.iso.date(), z.number().min(0).max(1440)).optional(), selfLevel: z.number().optional(), note: z.string().optional(),
   evidence: z.array(z.object({ id: z.string(), kind: z.enum(['project', 'exam', 'certificate', 'link', 'experience']), text: z.string(), url: z.string().optional(), at: z.number() })),

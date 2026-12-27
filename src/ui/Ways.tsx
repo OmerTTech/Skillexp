@@ -25,12 +25,14 @@ export function Ways({ value, onChange }: { value: Way; onChange(w: Way): void }
 }
 
 /** The same choice as two buttons, where a press does the work at once. */
-export function WayKeys({ about, site, busy, brief, onPrompt, onSite }: { about?: string; /** Its words while it works. */ site?: string | undefined; busy: boolean; /** The advice already stands nearby. */ brief?: boolean; onPrompt(): void; onSite(): void }) {
+export function WayKeys({ about, site, busy, brief, first = 'prompt', onPrompt, onSite }: { about?: string; /** The recommended one: green and in front. */ first?: Way; /** Its words while it works. */ site?: string | undefined; busy: boolean; /** The advice already stands nearby. */ brief?: boolean; onPrompt(): void; onSite(): void }) {
   const { t } = useT(), full = (x: string) => (about ? { 'aria-label': `${about}: ${x}` } : {});
+  const look = (w: Way) => `key small ${w === first ? 'go' : ''}`;
+  const both = [<button key="prompt" type="button" className={look('prompt')} {...full(t('wayPrompt'))} onClick={onPrompt}><Icon name="file" size={18} />{t('wayPrompt')}</button>,
+    <button key="site" type="button" className={look('site')} disabled={busy} {...full(site ?? t('waySite'))} onClick={onSite}><Icon name="star" size={18} />{site ?? t('waySite')}</button>];
   return <>
-    <div className="flex flex-wrap gap-2"><button type="button" className="key small go" {...full(t('wayPrompt'))} onClick={onPrompt}><Icon name="file" size={18} />{t('wayPrompt')}</button>
-      <button type="button" className="key small" disabled={busy} {...full(site ?? t('waySite'))} onClick={onSite}><Icon name="star" size={18} />{site ?? t('waySite')}</button></div>
-    {!brief && <p className="mt-2 text-sm text-muted">{t('wayNote')}</p>}
+    <div className="flex flex-wrap gap-2">{first === 'site' ? both.reverse() : both}</div>
+    {!brief && <p className="mt-2 text-sm text-muted">{t(first === 'site' ? 'wayMarks' : 'wayNote')}</p>}
   </>;
 }
 

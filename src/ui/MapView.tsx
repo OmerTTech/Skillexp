@@ -15,6 +15,10 @@ import { MapCanvas, type CanvasHandle } from './MapCanvas.tsx';
 import { NodePanel } from './NodePanel.tsx';
 import { ChatBranches } from './ChatSteps.tsx';
 import { PracticeDialog } from './Practice.tsx';
+import type { Mate } from '../sync/together.ts';
+import { TogetherDialog, useMates, useShared } from './Together.tsx';
+
+const NO_MATES: Mate[] = [];
 
 /** Colour of a skill: the branch of the current centre it belongs to. */
 export const hueOf = (map: SkillMap, centerId: string, id: string): number => {
@@ -114,7 +118,8 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
     return q ? Object.values(map.nodes).filter((n) => normalize(name(n.title)).includes(q)).sort((a, b) => name(a.title).length - name(b.title).length).slice(0, 8) : [];
   }, [query, map.nodes, name]);
   const crumbs = [...ancestorsOf(map, focusId), map.nodes[focusId]!];
-  const trail = useRef<HTMLDivElement>(null), [sharing, setSharing] = useState(false);
+  const trail = useRef<HTMLDivElement>(null), [sharing, setSharing] = useState(false), [together, setTogether] = useState(false);
+  const mates = useMates(map, true), shared = useShared(map), marks = useStore((s) => s.settings.marks), also = useCallback((who: string) => t('alsoDone', { name: who }), [t]);
   // The end of the trail says where you are, and a long name there is read from its first letter.
   useEffect(() => {
     const box = trail.current, here = box?.querySelector('[aria-current]');
@@ -125,7 +130,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
   return (
     <div className={alone ? 'fixed inset-0 z-40 overflow-hidden bg-bg' : 'relative h-full overflow-hidden'}>
         <MapCanvas ref={canvas} map={map} ev={ev} focusId={focusId} selectedId={selId} pattern={pattern} maxLevel={maxLevel} lang={lang} hintId={hintId} hintText={t('nextHint')}
-          covered={covered} alone={alone} growing={assist.busy?.task === 'grow' && assist.busy.id === focusId} label={t('mapLabel')} statusName={statusName} onSelect={select} onFocus={focus} onUp={up} />
+          covered={covered} alone={alone} growing={assist.busy?.task === 'grow' && assist.busy.id === focusId} mates={marks ? mates : NO_MATES} also={also} label={t('mapLabel')} statusName={statusName} onSelect={select} onFocus={focus} onUp={up} />
 
         {/* Both rows share one box, so a long name can never push the first row under the second. */}
         {!alone && <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col gap-2.5 sm:inset-x-4 sm:top-4" style={covered.r ? { right: covered.r + 16 } : undefined}>
@@ -140,6 +145,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
           <div className={`flex gap-2 ${searching ? 'flex-1 sm:flex-none' : 'shrink-0'}`}>
             <span className={`relative ${searching ? 'hidden sm:block' : ''}`}><span aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl bg-raise sm:hidden"><Icon name="map" size={20} /></span>
             <select className="!h-10 !w-11 !border-0 !bg-raise !p-0 font-bold !text-transparent sm:!h-auto sm:!w-auto sm:max-w-60 sm:!py-2 sm:!pl-3 sm:!pr-2 sm:!text-ink" aria-label={t('pattern')} value={pattern} onChange={(e) => useStore.getState().set({ pattern: e.target.value as Pattern })}>{PATTERNS.map((p) => <option key={p} value={p}>{t(`p_${p}`)}</option>)}</select></span>
+            {shared && <button type="button" className="key small !hidden !px-2.5 sm:!inline-flex" aria-label={t('learnTogether')} title={t('learnTogether')} onClick={() => setTogether(true)}><Icon name="friends" size={20} />{mates.length > 0 && <span className="tabular-nums">{mates.length}</span>}</button>}
             <button type="button" className={`key small !px-2.5 ${searching ? 'max-sm:!hidden' : ''}`} aria-label={t('shareMap')} title={t('shareMap')} onClick={() => setSharing(true)}><Icon name="share" size={20} /></button>
             <button type="button" className={`key small !px-2.5 sm:!hidden ${searching ? '!hidden' : ''}`} aria-label={t('search')} onClick={openSearch}><Icon name="search" size={20} /></button>
             <div className={`relative flex-1 sm:block ${searching ? '' : 'hidden'}`}>
@@ -171,6 +177,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
       {panel && <aside aria-label={name(map.nodes[selId]!.title)} className="rise sheet absolute inset-x-0 bottom-0 z-20 max-h-[50dvh] overflow-y-auto rounded-b-none shadow-2xl lg:inset-y-0 lg:left-auto lg:max-h-none lg:w-[372px] lg:rounded-none">
         <NodePanel key={selId} map={map} ev={ev} node={map.nodes[selId]!} hue={hueOf(map, focusId, selId)} assist={assist} focusId={focusId} onFocus={focus} onSelect={reveal} onPractice={() => setPractice(map.nodes[selId])} onClose={() => setPanel(false)} />
       </aside>}
+      {together && <TogetherDialog map={map} onClose={() => setTogether(false)} />}
       {sharing && <ShareDialog map={map} onClose={() => setSharing(false)} />}
       {deep && <ChatBranches map={map} node={map.nodes[map.rootId]!} assist={assist} onClose={() => setDeep(false)} />}
       {practice && <PracticeDialog map={map} node={practice} onClose={() => setPractice(undefined)} />}

@@ -1,3 +1,5 @@
+import type { Mate } from '../sync/together.ts';
+import { markOf, markParts } from './Together.tsx';
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { bounds, decor, layout, RADIUS, type Layout, type LNode, type Pattern, type Placed } from '../domain/layout.ts';
 import type { MapEval } from '../domain/progress.ts';
@@ -11,6 +13,7 @@ interface Props {
   map: SkillMap; ev: MapEval; focusId: string; selectedId: string; pattern: Pattern; maxLevel: number; lang: Lang;
   hintId?: string | undefined; hintText: string; growing: boolean; label: string;
   /** Part of the canvas covered by the skill panel: pixels from the right and from the bottom. */
+  /** Friends who learn this map too, and what a mark says aloud. */ mates: Mate[]; also(names: string): string;
   covered: { r: number; b: number }; /** Full screen: nothing but the map, so it may use the room of the rows above it. */ alone: boolean; statusName: (s: Status) => string;
   onSelect(id: string): void; onFocus(id: string): void; onUp(): void; ref: Ref<CanvasHandle>;
 }
@@ -173,7 +176,12 @@ export function MapCanvas(p: Props) {
       const tall = (b.y1 - b.y0) * z > h - top - bottom, wideMap = (b.x1 - b.x0) * z > w;
       return (resting.current = { k: z, x: wideMap && o.x < b.x0 + 1 ? 60 - o.x * z : w / 2 - o.x * z, y: tall && o.y < b.y0 + 1 ? top + 40 - o.y * z : (top + h - bottom) / 2 - o.y * z });
     }
-    return (resting.current = { k, x: w / 2 - ((b.x0 + b.x1) / 2) * k, y: top + (h - top - bottom) / 2 - ((b.y0 + b.y1) / 2) * k });
+    const place = (k: number, w: number): View => ({ k, x: w / 2 - ((b.x0 + b.x1) / 2) * k, y: top + (h - top - bottom) / 2 - ((b.y0 + b.y1) / 2) * k });
+    // The column of buttons in the lower right corner of a phone may not cover a skill: if it would, the map makes room for it.
+    const tools = 44, under = (v: View) => [...l.values()].some((q) => q.depth <= 1 && q.x * v.k + v.x + 46 * q.s * v.k > w - tools - 14 && q.y * v.k + v.y + 46 * q.s * v.k > h - 200);
+    let to = place(k, w);
+    if (phone && under(to)) { k = fitK.current = Math.min(k, Math.max(0.4, (w - tools - px * 2) / (b.x1 - b.x0 + pad * 2 || 1))); to = place(k, w - tools); }
+    return (resting.current = to);
   }, []);
 
   const glide = useCallback((to: View, ms = 480) => {
@@ -405,7 +413,7 @@ export function MapCanvas(p: Props) {
             {[...visible.filter((s) => s.id !== p.hintId), ...visible.filter((s) => s.id === p.hintId)].map((s) => {
               const q = lay.get(s.id)!, e = ev.nodes.get(s.id)!, title = tx(map.nodes[s.id]!.title, lang);
               return <Bubble key={s.id} id={s.id} hue={q.hue < 0 ? -1 : q.hue % 8} pct={e.pct} status={e.status} crowns={e.crowns} branch={e.size > 0} hidden={s.hidden} hex={!!deco.hex && q.depth < 3} name={s.name}
-                on={s.id === p.selectedId} hint={s.id === p.hintId ? p.hintText : ''} spot={s.spot} hintK={s.id === p.hintId ? Math.round((0.68 / s.z) * 20) / 20 : 0} aria={`${title}, ${p.statusName(e.status)}, ${e.pct}%`} register={nodes.current} click={click} press={key} />;
+                mark={p.mates.length ? markOf(p.mates, s.id) : ''} on={s.id === p.selectedId} hint={s.id === p.hintId ? p.hintText : ''} spot={s.spot} hintK={s.id === p.hintId ? Math.round((0.68 / s.z) * 20) / 20 : 0} aria={`${title}, ${p.statusName(e.status)}, ${e.pct}%${p.mates.some((m) => m.finished.has(s.id)) ? `, ${p.also(p.mates.filter((m) => m.finished.has(s.id)).map((m) => m.name).join(', '))}` : ''}`} register={nodes.current} click={click} press={key} />;
             })}
           </g>
           <g ref={fx} pointerEvents="none" />
@@ -421,7 +429,7 @@ export function MapCanvas(p: Props) {
 
 const CHECK = 'M-14 1L-4 11L15 -11', LOCK = 'M-11 -2h22v15h-22zM-7 -2v-5a7 7 0 0 1 14 0v5', PLAY = 'M-7 -11L12 0L-7 11z', AGAIN = 'M13 -4A14 14 0 1 0 14 5M14 -13v9h-9';
 interface BubbleProps {
-  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; on: boolean; hint: string; hintK: number; spot: Spot | undefined; aria: string;
+  id: string; hue: number; pct: number; status: Status; crowns: number; branch: boolean; hidden: number; hex: boolean; name: Name | undefined; mark: string; on: boolean; hint: string; hintK: number; spot: Spot | undefined; aria: string;
   register: Map<string, SVGGElement>; click(id: string, e: React.MouseEvent): void; press(e: React.KeyboardEvent, id: string): void;
 }
 const same = (a?: Name, b?: Name) => a === b || (!!a && !!b && a.side === b.side && Math.abs((a.dx ?? 0) - (b.dx ?? 0)) < 0.5 && Math.abs(a.fs - b.fs) < 0.3 && a.lines.join() === b.lines.join());
@@ -444,6 +452,7 @@ const Bubble = memo(function Bubble(b: BubbleProps) {
             {glyph ? <path className="glyph" d={glyph} transform="translate(0 -3)" /> : <text className="num" y={5}>{b.pct}%</text>}
           </g>
           {b.crowns > 0 && <g transform={`translate(${r * 0.86} ${r * 0.72})`}><path className="crown" d="M-15 9L-17 -9L-7 -2L0 -13L7 -2L17 -9L15 9z" /><text className="crown-t" y={7}>{b.crowns}</text></g>}
+          {b.mark && (() => { const m = markParts(b.mark); return <g className="pal" data-hue={m.hue} transform={`translate(${r * 0.8} ${-r * 0.82})`}><circle r={12} /><text y={5}>{m.text}</text></g>; })()}
           {b.hidden > 0 && <g transform={`translate(${-r * 0.86} ${r * 0.78})`}><rect className="more" x={-18} y={-12} width={36} height={24} rx={12} /><text className="more-t" y={5}>+{b.hidden}</text></g>}
         </g>
         {n && <text className="name" fontSize={n.fs} strokeWidth={n.fs * 0.32} textAnchor={n.side === 'r' ? 'start' : n.side === 'l' ? 'end' : 'middle'}>{n.lines.map((l, i) => <tspan key={i} x={x} y={base! + i * n.fs * 1.08}>{l}</tspan>)}</text>}

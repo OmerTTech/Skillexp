@@ -67,6 +67,16 @@ export interface Evidence {
   at: number;
 }
 
+/** One checked answer to a practice task. */
+export interface Try { score: number; answer: string; at: number }
+export interface Attempts {
+  best?: Try;
+  /** The latest result, without its text. */
+  last?: { score: number; at: number };
+  /** Key words to begin with, asked for once. */
+  hint?: string[];
+}
+
 export interface NodeProgress {
   /** Learner-reported learning progress for a skill without branches, 0-90. */
   learned: number;
@@ -81,6 +91,8 @@ export interface NodeProgress {
   weakAt?: number;
   /** Minutes measured with the study timer, by day (YYYY-MM-DD in local time). */
   time?: Record<string, number>;
+  /** Checked practice answers by task. */
+  tries?: Record<string, Attempts>;
   selfLevel?: number;
   note?: string;
   evidence: Evidence[];

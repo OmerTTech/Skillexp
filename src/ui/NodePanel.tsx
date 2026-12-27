@@ -13,6 +13,8 @@ import { Field, Icon, Meter } from './bits.tsx';
 import { ChatBranches, ChatStudy } from './ChatSteps.tsx';
 import { NoAi, WayKeys } from './Ways.tsx';
 import { WholeBranch } from './WholeBranch.tsx';
+import { Avatar } from './Avatar.tsx';
+import { useMates } from './Together.tsx';
 import type { Assist } from './hooks.ts';
 
 const KINDS: EvidenceKind[] = ['project', 'exam', 'certificate', 'link', 'experience'];
@@ -25,7 +27,8 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   map: SkillMap; ev: MapEval; node: SkillNode; hue: number; assist: Assist; focusId?: string; onFocus?(id: string): void; onSelect(id: string): void; onPractice(): void; onClose(): void;
 }) {
   const { t, name, lang } = useT();
-  const [noAi, setNoAi] = useState<'grow' | 'study'>(), [learning, setLearning] = useState(false), [chat, setChat] = useState(false), [asking, setAsking] = useState<'complete' | 'known'>();
+  const [noAi, setNoAi] = useState<'grow' | 'study'>(), [learning, setLearning] = useState(false), [chat, setChat] = useState(false), [asking, setAsking] = useState<'complete' | 'known'>(), [lure, setLure] = useState(false);
+  const others = useMates(map).filter((m) => m.finished.has(node.id));
   const s = useStore.getState();
   const p = useStore((x) => x.progress[map.id]?.[node.id]) ?? emptyProgress();
   const e = ev.nodes.get(node.id)!;
@@ -50,7 +53,8 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
         <h2 className="text-2xl leading-tight">{name(node.title)}</h2>
         <p className="mt-1 text-muted">{[t(`st_${e.status}`), t(`tier_${node.tier}`), name(map.levels[node.level])].join(', ')}</p>
         <div className="mt-3 flex items-center gap-3"><div className="flex-1"><Meter value={e.pct} label={t('progress')} fill="var(--hue)" /></div><strong className="tabular-nums">{percent(lang, e.pct)}</strong>
-          <span className="flex text-gold" title={t('crownHelp')} aria-label={t('crowns', { n: e.crowns })} role="img">{[1, 2, 3].map((i) => <span key={i} className={i <= e.crowns ? '' : 'opacity-25'}><Icon name="crown" size={20} /></span>)}</span></div>
+          <span className="flex text-gold" title={t('crownHelp')} aria-label={t('crowns', { n: e.crowns })} role="img">{[1, 2, 3].map((i) => <span key={i} className={i <= e.crowns ? '' : lure ? 'crown-lure' : 'opacity-25'} style={{ animationDelay: `${(i - e.crowns - 1) * 0.16}s` }}><Icon name="crown" size={20} /></span>)}</span></div>
+        {others.length > 0 && <p className="mt-3 flex items-center gap-2 text-sm font-bold text-muted"><span className="flex -space-x-1.5">{others.slice(0, 3).map((m) => <Avatar key={m.handle} name={m.name} size={22} />)}</span>{t('alsoDone', { name: others.map((m) => m.name).join(', ') })}</p>}
       </header>
 
       <div className="flex flex-col gap-2.5">
@@ -59,7 +63,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
         <div className="grid grid-cols-2 gap-2.5">
           {onFocus && focusId !== node.id && <button type="button" className="key small" {...press('M')} onClick={() => onFocus(node.id)}>{t('center')}<Key k="M" /></button>}
           <button type="button" className="key small" {...press('P')} onClick={() => go('path', map.id, node.id)}>{t('makePath')}<Key k="P" /></button>
-          <button type="button" className="key small" {...press('E')} onClick={onPractice}>{t('practice')}<Key k="E" /></button>
+          <button type="button" className="key small train" {...press('E')} onClick={onPractice} onPointerEnter={(x) => setLure(x.pointerType === 'mouse')} onPointerLeave={() => setLure(false)} onFocus={(x) => setLure(x.currentTarget.matches(':focus-visible'))} onBlur={() => setLure(false)}>{t('practice')}<Key k="E" /></button>
           {!done && !root && <button type="button" className="key small" {...press('K')} onClick={() => claim(true)}>{t('alreadyKnow')}<Key k="K" /></button>}
           {done && <button type="button" className="key small" {...press('O')} onClick={() => s.reopen(map.id, node.id)}>{t('reopen')}<Key k="O" /></button>}
         </div>
