@@ -29,7 +29,7 @@ export function NewMap({ first }: { first: boolean }) {
   const { t, name, lang } = useT();
   const ai = useAi(), door = useAiDoor();
   const [subject, setSubject] = useState(''), [goal, setGoal] = useState(''), [known, setKnown] = useState(''), [outline, setOutline] = useState('');
-  const [size, setSize] = useState<Size>('full'), head = useMemo(() => readHead(outline), [outline]);
+  const [size, setSize] = useState<Size>('auto'), head = useMemo(() => readHead(outline), [outline]);
   const [mode, setMode] = useState<LevelMode>('auto'), [custom, setCustom] = useState('');
   const [docs, setDocs] = useState<Doc[]>([]), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const [picked, setPicked] = useState<Lang[]>(), [other, setOther] = useState<string>();
@@ -107,7 +107,7 @@ export function NewMap({ first }: { first: boolean }) {
               <button type="button" className="key quiet" aria-label={`${t('remove')}: ${d.name}`} onClick={() => setDocs(docs.filter((x) => x.id !== d.id))}><Icon name="close" size={18} /></button></li>)}</ul></div>
           <section className="rounded-2xl bg-raise p-4 sm:p-5"><h2 className="text-xl">{t('chatTitle')}</h2><p className="mb-5 mt-1 text-sm text-muted">{t('chatHint')}</p>
             <ChatSteps part={part} about={t('chatStep1Hint')} prompt={request} missing={subject.trim() ? langMissing ? t('otherLangBad') : undefined : t('chatNeedSubject')} value={outline} onChange={(v) => { setOutline(v); setError(''); }}
-              options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['short', t('chatShort')], ['full', t('chatFull')], ['huge', t('chatHuge')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></section>
+              options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['auto', t('chatAuto')], ['short', t('chatShort')], ['expert', t('chatExpert')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></section>
           {found > 0 && !busy && <p role="status" className="flex items-center gap-2 font-extrabold"><Icon name="check" size={20} />{t('foundSkills', { n: numberText(lang, found) })}</p>}
           {on && texts.length > 0 && <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t('consent', { name: service })}</label>}
           {error && <p role="alert" className="text-warn">{error}</p>}

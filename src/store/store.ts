@@ -4,7 +4,7 @@ import { PATTERNS, type Pattern } from '../domain/layout.ts';
 import { NO_PROFILE, type Profile } from '../domain/profile.ts';
 import { withTexts } from '../domain/languages.ts';
 import { emptyProgress } from '../domain/progress.ts';
-import { graft, newId, prune, type Proposal } from '../domain/tree.ts';
+import { descendantsOf, graft, newId, prune, type Proposal } from '../domain/tree.ts';
 import type { ActivityEvent, Evidence, EventKind, Lang, MapProgress, NodeProgress, SkillMap, SkillNode, Source } from '../domain/types.ts';
 import { fromBackup, toBackup, type Data } from './backup.ts';
 import { merge, mergeMap, mergeProgress, unionEvents } from './merge.ts';
@@ -36,8 +36,8 @@ function readSettings(): Settings {
   } catch { return DEFAULTS; }
 }
 
-export type ToastKind = 'completed' | 'known' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
-export interface Toast { id: number; kind: ToastKind; xp?: number; count?: number; undo?: boolean }
+export type ToastKind = 'completed' | 'known' | 'whole' | 'redone' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
+export interface Toast { id: number; kind: ToastKind; xp?: number; count?: number; undo?: boolean; redo?: boolean }
 export interface Celebration { id: number; mapId: string; nodeId: string; big: boolean }
 
 interface State extends Data {
@@ -48,6 +48,8 @@ interface State extends Data {
   celebration?: Celebration;
   /** `whole` marks an import: undoing it puts the old history back instead of adding an opposite event. */
   history: (Data & { whole?: true })[];
+  /** What was undone, newest last. The next change of any kind empties it. */
+  future: (Data & { whole?: true })[];
   init(): Promise<void>;
   /** Stored data could not be read. Nothing is saved then, or it would be replaced by an empty start. */
   unreadable: boolean;
@@ -61,7 +63,8 @@ interface State extends Data {
   grow(mapId: string, parentId: string, proposals: Proposal[], source: Source): number;
   patchNode(mapId: string, nodeId: string, patch: Partial<Pick<SkillNode, 'title' | 'summary' | 'objectives' | 'practices' | 'leaf' | 'tier' | 'level'>>): void;
   removeNode(mapId: string, nodeId: string): void;
-  complete(mapId: string, nodeId: string, known?: boolean): void;
+  /** `all` also marks every skill below as known. It earns nothing extra, because nothing was learned here. */
+  complete(mapId: string, nodeId: string, known?: boolean, all?: boolean): void;
   reopen(mapId: string, nodeId: string): void;
   learn(mapId: string, nodeId: string, learned: number): void;
   practice(mapId: string, nodeId: string): void;
@@ -72,6 +75,7 @@ interface State extends Data {
   openChest(mapId: string, nodeId: string, key: string): void;
   saveProfile(patch: Partial<Omit<Profile, 'updatedAt'>>): void;
   undo(): void;
+  redo(): void;
   exportData(): string;
   importData(raw: string): boolean;
   /** What another device changed. Undo cannot reach back past it. */
@@ -81,19 +85,19 @@ interface State extends Data {
 }
 
 let tick = 0;
-const HISTORY = 30;
+const HISTORY = 100;
 
 export const useStore = create<State>()((set, get) => {
   const data = (s: State): Data => ({ maps: s.maps, progress: s.progress, events: s.events, chests: s.chests, profile: s.profile });
   const event = (kind: EventKind, mapId: string, nodeId: string, xp: number): ActivityEvent => ({ id: newId('e'), at: Date.now(), kind, mapId, nodeId, xp });
   const toast = (kind: ToastKind, extra: Partial<Toast> = {}): Toast => ({ id: ++tick, kind, ...extra });
-  const remember = (s: State) => ({ history: [...s.history.slice(1 - HISTORY), data(s)] });
+  const remember = (s: State) => ({ history: [...s.history.slice(1 - HISTORY), data(s)], future: [] });
   const node = (s: State, mapId: string, nodeId: string): NodeProgress => s.progress[mapId]?.[nodeId] ?? emptyProgress();
   const put = (s: State, mapId: string, nodeId: string, p: NodeProgress) => ({ progress: { ...s.progress, [mapId]: { ...s.progress[mapId], [nodeId]: p } } });
   const has = (s: State, mapId: string, nodeId: string) => !!s.maps[mapId]?.nodes[nodeId];
 
   return {
-    ready: false, unreadable: false, maps: {}, progress: {}, events: [], chests: {}, history: [], settings: readSettings(),
+    ready: false, unreadable: false, maps: {}, progress: {}, events: [], chests: {}, history: [], future: [], settings: readSettings(),
 
     async init() {
       try {
@@ -146,16 +150,18 @@ export const useStore = create<State>()((set, get) => {
       return { ...remember(s), maps: { ...s.maps, [mapId]: prune(map, [nodeId]) }, toast: toast('removed', { undo: true }) };
     }),
 
-    complete: (mapId, nodeId, known = false) => set((s) => {
+    complete: (mapId, nodeId, known = false, all = false) => set((s) => {
       const p = node(s, mapId, nodeId);
       if (!has(s, mapId, nodeId) || p.completedAt) return s;
       const map = s.maps[mapId]!;
+      const below = all ? descendantsOf(map, nodeId).filter((n) => !s.progress[mapId]?.[n.id]?.completedAt) : [];
       const xp = known ? XP.known : completionXp(map, map.nodes[nodeId]!);
       const now = Date.now();
       const { known: _k, ...rest } = p;
+      const own = Object.fromEntries(below.map((n) => { const was = node(s, mapId, n.id); return [n.id, { ...was, completedAt: now, startedAt: was.startedAt ?? now, known: true }]; }));
       return {
-        ...remember(s), ...put(s, mapId, nodeId, { ...rest, completedAt: now, startedAt: p.startedAt ?? now, ...(known ? { known } : {}) }),
-        events: [...s.events, event('complete', mapId, nodeId, xp)], toast: toast(known ? 'known' : 'completed', { xp, undo: true }),
+        ...remember(s), progress: { ...s.progress, [mapId]: { ...s.progress[mapId], ...own, [nodeId]: { ...rest, completedAt: now, startedAt: p.startedAt ?? now, ...(known ? { known } : {}) } } },
+        events: [...s.events, event('complete', mapId, nodeId, xp)], toast: toast(all ? 'whole' : known ? 'known' : 'completed', { xp, undo: true, ...(all ? { count: below.length + 1 } : {}) }),
         celebration: { id: ++tick, mapId, nodeId, big: !known },
       };
     }),
@@ -218,24 +224,34 @@ export const useStore = create<State>()((set, get) => {
     undo: () => set((s) => {
       const last = s.history.at(-1);
       if (!last) return s;
-      if (last.whole) return { maps: last.maps, progress: last.progress, chests: last.chests, events: last.events, history: s.history.slice(0, -1), toast: toast('undone') };
+      const future = [...s.future, { ...data(s), ...(last.whole ? { whole: true as const } : {}) }], told = toast('undone', { redo: true });
+      if (last.whole) return { maps: last.maps, progress: last.progress, chests: last.chests, events: last.events, history: s.history.slice(0, -1), future, toast: told };
       const extra = s.events.slice(last.events.length);
       const xp = extra.reduce((x, e) => x + e.xp, 0);
       const first = extra[0];
       const back = first && (xp || ['complete', 'reopen', 'learn', 'practice', 'review', 'evidence'].includes(first.kind))
         ? [{ ...event(first.kind === 'complete' ? 'reopen' : first.kind === 'reopen' ? 'complete' : first.kind, first.mapId, first.nodeId, -xp), undoes: first.id }] : [];
-      return { maps: last.maps, progress: last.progress, chests: last.chests, events: [...s.events, ...back], history: s.history.slice(0, -1), toast: toast('undone') };
+      return { maps: last.maps, progress: last.progress, chests: last.chests, events: [...s.events, ...back], history: s.history.slice(0, -1), future, toast: told };
+    }),
+    redo: () => set((s) => {
+      const next = s.future.at(-1);
+      if (!next) return s;
+      const history = [...s.history.slice(1 - HISTORY), { ...data(s), ...(next.whole ? { whole: true as const } : {}) }], future = s.future.slice(0, -1);
+      if (next.whole) return { maps: next.maps, progress: next.progress, chests: next.chests, events: next.events, history, future, toast: toast('redone', { undo: true }) };
+      // The step counts again, as a new event: what is written down stays written down.
+      const back = s.events.at(-1), first = back?.undoes && s.events.length > next.events.length ? next.events.find((e) => e.id === back.undoes) : undefined;
+      return { maps: next.maps, progress: next.progress, chests: next.chests, events: first ? [...s.events, event(first.kind, first.mapId, first.nodeId, -back!.xp)] : s.events, history, future, toast: toast('redone', { undo: true }) };
     }),
     exportData: () => toBackup(data(get())),
     importData(raw) {
       const next = fromBackup(raw);
       if (!next) return false;
-      set((s) => ({ history: [...s.history.slice(1 - HISTORY), { ...data(s), whole: true }], ...merge(data(s), next), lastMapId: s.lastMapId ?? Object.values(next.maps).sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id }) as Partial<State>);
+      set((s) => ({ future: [], history: [...s.history.slice(1 - HISTORY), { ...data(s), whole: true }], ...merge(data(s), next), lastMapId: s.lastMapId ?? Object.values(next.maps).sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id }) as Partial<State>);
       return true;
     },
-    replaceData: (next) => set((s) => ({ profile: undefined, ...next, history: [], lastMapId: next.maps[s.lastMapId ?? ''] ? s.lastMapId : Object.values(next.maps).sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id }) as Partial<State>),
+    replaceData: (next) => set((s) => ({ profile: undefined, ...next, history: [], future: [], lastMapId: next.maps[s.lastMapId ?? ''] ? s.lastMapId : Object.values(next.maps).sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id }) as Partial<State>),
     async wipe() {
-      set({ maps: {}, progress: {}, events: [], chests: {}, profile: undefined, history: [], lastMapId: undefined } as Partial<State>);
+      set({ maps: {}, progress: {}, events: [], chests: {}, profile: undefined, history: [], future: [], lastMapId: undefined } as Partial<State>);
       await clearAll();
     },
     dismiss: (id) => { if (get().toast?.id === id) set({ toast: undefined } as Partial<State>); },
@@ -303,7 +319,7 @@ function persist() {
     const values = await Promise.all(m.data.keys.map((k) => load(k)));
     const s = useStore.getState();
     const maps = { ...s.maps }, progress = { ...s.progress }, stored = { ...saved, maps: { ...saved.maps }, progress: { ...saved.progress } };
-    const patch: Partial<State> = { maps, progress, history: [] };
+    const patch: Partial<State> = { maps, progress, history: [], future: [] };
     m.data.keys.forEach((k, i) => {
       const v = values[i];
       if (v === undefined) return;

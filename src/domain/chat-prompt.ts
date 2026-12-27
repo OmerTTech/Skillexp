@@ -4,12 +4,12 @@ import type { MapLang } from './types.ts';
 const LANGUAGE: Record<string, string> = { az: 'Azerbaijani (Azərbaycan dili, correct literary Azerbaijani, never Turkish words)', en: 'English', tr: 'Turkish' };
 const named = (l: MapLang) => (Object.hasOwn(LANGUAGE, l) ? LANGUAGE[l]! : l);
 
-export type Size = 'short' | 'full' | 'huge';
-/** What a person can ask for. A chat has no quota of ours, so it may work much longer than the built-in AI. */
+export type Size = 'auto' | 'short' | 'expert';
+/** How far a map goes. No number is ever asked for: a target number makes a model shorten a large subject and pad a small one. */
 const SIZE: Record<Size, string> = {
+  auto: `There is no target number and no upper limit. Count honestly what the subject consists of and write all of it. One tool such as Git may have 60 skills, a language such as Python 200 to 350, a profession such as "full stack developer" or "software engineer" 500 to 1000 or more, because it contains whole subjects. For a profession first name the subjects it consists of (a full stack JavaScript developer: HTML, CSS, JavaScript, TypeScript, React, Node.js, APIs, databases, testing, security, tools, deployment, architecture and so on): each of them is a main branch of its own with the 30 to 100 skills it really has. Never round to a pleasant number, never take an average, never leave something out to keep the map short.`,
   short: 'About 50 to 100 skills in total: 5-8 main branches, 2-3 layers. Only what really matters.',
-  full: 'About 150 to 300 skills in total when the subject is that rich: 7-12 main branches, 3-4 layers.',
-  huge: 'As large as the subject honestly is. For a wide subject 400 to 1000 skills are welcome: 10-20 main branches, 4-6 layers, down to single concepts, techniques, rules and typical tasks. Use as many messages as you need.',
+  expert: `The maximum. Write everything a true expert in this subject knows, down to the smallest unit that can be studied separately: single concepts, rules, techniques, options, tools, patterns, typical mistakes, edge cases, internals, performance, safety, standards, and the rare specialised things courses never mention. 4 to 7 layers. For a wide subject or a profession 1000 skills and more are right. There is no upper limit; the only limits are that every line is real, correct and not a repetition. At least a third of the skills belong to the highest levels.`,
 };
 
 const FORMAT = (after: string) => `OUTPUT FORMAT (a program reads it, so follow it exactly)
@@ -48,7 +48,7 @@ const QUALITY = (l: MapLang) => `QUALITY
 - Be correct. If you are not sure that something exists or is still current, leave it out. If you can search the web, check versions, official syllabuses and documentation first.`;
 
 const LONG = (plan: boolean) => `LENGTH
-Never shorten, summarise or skip branches to save space, and never finish early to be polite. The learner prefers ten long messages to one thin map. ${plan ? 'Each message holds only one or two main branches, but these completely, with all their planned skills. Then' : 'If the answer does not fit into one message,'} stop after a complete line, close the code block and write only: CONTINUE${plan ? ' 48/210 (skills written so far / total of @plan)' : ''}
+${plan ? 'If the total in @plan is above 250, write compactly: every skill gets only its own line, without the ">", "+" and "!" lines, so that a message holds 150 to 250 skills. The learner asks for goals and tasks later, skill by skill. With 250 or fewer, every line described above is needed.\n' : ''}Never shorten, summarise or skip branches to save space, and never finish early to be polite. The learner prefers ten long messages to one thin map. ${plan ? 'Each message holds only one or two main branches, but these completely, with all their planned skills. Then' : 'If the answer does not fit into one message,'} stop after a complete line, close the code block and write only: CONTINUE${plan ? ' 48/210 (skills written so far / total of @plan)' : ''}
 When I write "continue", go on in a new code block with the very next line. Repeat the line of the parent skills you are inside of, with the same indentation, so that every block can be read alone. Do not repeat finished skills.${plan ? ' The numbers in @plan are a promise: do not leave a branch before it has its planned skills. DONE is allowed only when the count has reached the total.' : ''} Only when everything is written, write: DONE`;
 
 /**
@@ -71,7 +71,7 @@ HOW TO WORK (think it through silently, show only the result)
 5. Only then write the answer.
 
 SIZE
-${SIZE[r.size ?? 'full']} The subject decides: a small one must not be inflated.${r.size === 'short' ? '' : '\nA flat list is a mistake. No skill has more than 9 skills directly below it: put related ones under a common skill that a learner would recognise, so that most branches are at least 3 layers deep: main branch, groups of skills, skills, and parts of a skill where it is large. Groups count as skills and must be real units of the subject.'}
+${SIZE[r.size ?? 'auto']} The subject decides: a small one must not be inflated.${r.size === 'short' ? '' : '\nA flat list is a mistake. No skill has more than 9 skills directly below it: put related ones under a common skill that a learner would recognise, so that most branches are at least 3 layers deep: main branch, groups of skills, skills, and parts of a skill where it is large. Groups count as skills and must be real units of the subject.'}
 
 ${QUALITY(r.lang)}
 
@@ -80,7 +80,7 @@ ${FORMAT(EXAMPLE)}
 Before the first skill write these lines in the code block:
 @title: short name of the map
 @levels: ${r.levels.length ? r.levels.join(' | ') : 'lowest level | next level | highest level'}
-@plan: every main branch with the number of skills you will write in it, and the total, such as Branch A 24 | Branch B 18 | total 210. The total must match SIZE.
+@plan: all main branches of the whole map, also those of later messages, each with the number of skills you will write in it, and the total, such as Branch A 24 | Branch B 18 | total 42. Keep the word "total" in English. The total must match SIZE.
 
 ${LONG(true)}`;
 }
@@ -101,7 +101,36 @@ export function morePrompt(list: Proposal[], plan: { title: string; n: number }[
 Now write what is missing in ${now.map((b) => `"${b.title}": about ${b.n - b.has} more skills`).join(', and in ')}. Divide the skills that are already there into their real parts, and add the ones that are missing. Go deep, no filler.
 ${now.filter((b) => b.names.length).map((b) => `Already in "${b.title}": ${b.names.join('; ')}`).join('\n')}
 
-Use exactly the same format, language and quality as before, in one code block. Begin with the line of the main branch. When you add parts to a skill that exists, repeat its line with the same title and put the new parts below it. Every new skill without children gets its ">", "+" and "!" lines.`;
+Use exactly the same format, language and quality as before, in one code block. Begin with the line of the main branch. When you add parts to a skill that exists, repeat its line with the same title and put the new parts below it. Every new skill gets the same kinds of lines as the skills before.`;
+}
+
+/** Finds what an existing map still lacks. The answer repeats the lines it hangs new skills on, and `graft` joins them. */
+export function deepenPrompt(r: { map: string; goal: string; levels: string[]; lang: MapLang; outline: string; count: number }): string {
+  return `You are a team of three: an experienced teacher of this subject, a practitioner who has used it every day for many years, and a curriculum designer. A skill map of ${r.count} skills exists already. Take it to true expert level: find everything that is missing.
+
+THE MAP
+Name: ${r.map}${r.goal ? `\nGoal: ${r.goal}` : ''}
+Levels, lowest first: ${r.levels.map((l, i) => `${i + 1} = ${l}`).join(', ')}
+Its skills (the number is the level):
+${r.outline}
+
+HOW TO WORK (think it through silently, show only the result)
+1. Go through every branch and ask: which concepts, rules, techniques, tools, patterns, typical mistakes, edge cases and internals does an expert know here that the map does not have? Which skills are named but hide many separate things?
+2. Ask which whole branches are missing.
+3. Repair gaps, repetitions and wrong levels in your draft, then write it.
+
+SIZE
+${SIZE.expert} The count is about the skills you add. Do not write skills that are there already, except as the lines that new skills hang on.
+
+${QUALITY(r.lang)}
+
+${FORMAT(EXAMPLE)}
+When you add parts to a skill that exists, write its line and the lines of its parents again with exactly the same titles, and put the new skills below. Start at the left edge with a main branch. Do not write "${r.map}" itself.
+
+Before the first skill write this line in the code block:
+@plan: every main branch with the number of new skills you will write in it, and the total, such as Branch A 24 | Branch B 18 | total 42. Keep the word "total" in English.
+
+${LONG(true)}`;
 }
 
 /** The same for one skill of a map that already exists. */

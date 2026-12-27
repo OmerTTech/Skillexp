@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { totalXp, XP } from '../src/domain/game.ts';
-import { childrenOf, createMap } from '../src/domain/tree.ts';
+import { childrenOf, descendantsOf, createMap } from '../src/domain/tree.ts';
 import { DICT } from '../src/i18n/index.ts';
 import { load, saveMany } from '../src/store/db.ts';
 import { merge } from '../src/store/merge.ts';
@@ -24,6 +24,31 @@ describe('store', () => {
     expect(xp).toBeGreaterThan(0);
     s().undo();
     expect(s().progress[m.id]?.[one!.id]?.completedAt).toBeFalsy();
+    expect(totalXp(s().events)).toBe(0);
+  });
+  it('marks a whole branch as known in one step, and takes it back in one step', () => {
+    const m = make(); s().addMap(m);
+    const [one] = childrenOf(m, m.rootId), ids = [one!.id, ...descendantsOf(m, one!.id).map((n) => n.id)], done = () => ids.filter((id) => s().progress[m.id]?.[id]?.completedAt).length;
+    s().learn(m.id, ids[1]!, 50);
+    s().complete(m.id, one!.id, false, true);
+    expect(done()).toBe(ids.length);
+    // Only the skill itself was earned here; the rest was known already.
+    const xp = totalXp(s().events);
+    expect(s().events.filter((e) => e.kind === 'complete')).toHaveLength(1);
+    expect(s().progress[m.id]![ids[1]!]).toMatchObject({ known: true, learned: 50 });
+    s().undo();
+    expect(done()).toBe(0);
+    expect(s().progress[m.id]![ids[1]!]!.learned).toBe(50);
+    s().redo();
+    expect(done()).toBe(ids.length);
+    expect(totalXp(s().events)).toBe(xp);
+    s().undo(); s().undo();
+    expect(s().progress[m.id]?.[ids[1]!]?.learned ?? 0).toBe(0);
+    s().redo(); s().redo();
+    expect(done()).toBe(ids.length);
+    // Something new after going back: there is nothing left to redo.
+    s().undo(); s().learn(m.id, ids[1]!, 75); s().redo();
+    expect(done()).toBe(0);
     expect(totalXp(s().events)).toBe(0);
   });
   it('gives the same XP only once, however often a skill is reopened', () => {

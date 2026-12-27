@@ -339,8 +339,7 @@ export function MapCanvas(p: Props) {
   const key = useCallback((e: React.KeyboardEvent, id: string) => {
     const q = current.current.lay.get(id);
     if (!q || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'Enter') { e.preventDefault(); onFocus(id); return; }
-    if (e.key === ' ') { e.preventDefault(); onSelect(id); return; }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onFocus(id); return; }
     if (!e.key.startsWith('Arrow')) return;
     e.preventDefault();
     // Arrow keys go to the nearest visible skill in that direction, which works in every pattern.

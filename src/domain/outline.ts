@@ -40,7 +40,9 @@ function extras(tail: string): Pick<Proposal, 'tier' | 'after'> {
 
 /** What an answer says about the map as a whole. */
 export function readHead(text: string): { title?: string; levels?: string[]; plan?: { title: string; n: number }[] } {
-  const plan = (text.match(/^\s*@plan:\s*(.+)$/m)?.[1]!.split('|') ?? []).flatMap((x) => { const m = x.match(/^\s*(.+?)[\s:=]*\(?(\d{1,4})\D*$/); return m && !/^total/i.test(m[1]!) ? [{ title: cut(m[1]!, 90), n: Number(m[2]) }] : []; });
+  const parts = (text.match(/^\s*@plan:\s*(.+)$/m)?.[1]!.split('|') ?? []).flatMap((x) => { const m = x.match(/^\s*(.+?)[\s:=]*\(?(\d{1,4})\D*$/); return m ? [{ title: cut(m[1]!, 90), n: Number(m[2]) }] : []; });
+  // The last number is the sum, whatever language its name is in.
+  const last = parts.at(-1), plan = last && (/^total/i.test(last.title) || (parts.length > 2 && last.n === parts.slice(0, -1).reduce((x, b) => x + b.n, 0))) ? parts.slice(0, -1) : parts;
   const title = text.match(/^\s*@title:\s*(.+)$/m)?.[1], levels = text.match(/^\s*@levels:\s*(.+)$/m)?.[1]!.split('|').map((l) => cut(l.replace(/^\s*\d+\s*=\s*/, ''), 24)).filter(Boolean);
   return { ...(title && cut(title, 90) ? { title: cut(title, 90) } : {}), ...(levels && levels.length > 1 ? { levels: [...new Set(levels)].slice(0, 10) } : {}), ...(plan.length ? { plan } : {}) };
 }
@@ -96,7 +98,7 @@ export function parseOutline(text: string): Proposal[] {
 
   const root: Proposal = { title: '', children: [] };
   const stack: { depth: number; node: Proposal }[] = [{ depth: -1, node: root }];
-  for (const item of items.slice(0, 2500)) {
+  for (const item of items.slice(0, 3000)) {
     // "Arrays, linked lists; stacks" after a week heading names several topics.
     const parts = (item.level === undefined ? item.title.split(/\s*[;•]\s*/) : [item.title]).map(clean).filter(Boolean);
     // A title can be a single letter, such as C, R or π.

@@ -126,6 +126,9 @@ export function graft(map: SkillMap, parentId: string, proposals: Proposal[], so
       const keys = names(title).filter(Boolean);
       const label = tx(title, map.lang);
       if (!keys.length) { skipped.push({ title: label, reason: 'empty' }); continue; }
+      const twin = keys.map((k) => siblings.get(k)).find((id) => id && map.nodes[id]);
+      // The skill is there already: it stays as it is, and what is new below it still gets its place.
+      if (twin && p.children?.length) { insert(twin, p.children, new Set([...taken, ...names(map.nodes[twin]!.title)]), childrenOf(map, twin)); continue; }
       if (keys.some((k) => siblings.has(k) || taken.has(k))) { skipped.push({ title: label, reason: 'duplicate' }); continue; }
       if (base.length + created.length >= maxChildren) { skipped.push({ title: label, reason: 'limit' }); continue; }
       const id = newId();

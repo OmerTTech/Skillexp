@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { emptyProgress, LEVEL_PASS, type MapEval } from '../domain/progress.ts';
-import { ancestorsOf, childrenOf, sameTitle } from '../domain/tree.ts';
+import { ancestorsOf, childrenOf, descendantsOf, sameTitle } from '../domain/tree.ts';
 import type { EvidenceKind, SkillMap, SkillNode } from '../domain/types.ts';
 import { hoursText, percent, useT, type Key } from '../i18n/index.ts';
 import { HOSTED, useAiDoor } from '../lib/api.ts';
@@ -10,6 +10,7 @@ import { play } from '../lib/sound.ts';
 import { useStore } from '../store/store.ts';
 import { Field, Icon, Meter } from './bits.tsx';
 import { ChatBranches } from './ChatSteps.tsx';
+import { WholeBranch } from './WholeBranch.tsx';
 import type { Assist } from './hooks.ts';
 
 const KINDS: EvidenceKind[] = ['project', 'exam', 'certificate', 'link', 'experience'];
@@ -22,7 +23,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   map: SkillMap; ev: MapEval; node: SkillNode; hue: number; assist: Assist; focusId?: string; onFocus?(id: string): void; onSelect(id: string): void; onPractice(): void; onClose(): void;
 }) {
   const { t, name, lang } = useT();
-  const [noAi, setNoAi] = useState(false), [chat, setChat] = useState(false);
+  const [noAi, setNoAi] = useState(false), [chat, setChat] = useState(false), [asking, setAsking] = useState<'complete' | 'known'>();
   const s = useStore.getState(), door = useAiDoor();
   const p = useStore((x) => x.progress[map.id]?.[node.id]) ?? emptyProgress();
   const e = ev.nodes.get(node.id)!;
@@ -31,6 +32,10 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   const done = !!p.completedAt, root = node.id === map.rootId;
   const waits = e.waitsLevel !== undefined ? e.waitsLevel : undefined;
   const growing = assist.busy?.task === 'grow' && assist.busy.id === node.id, studying = assist.busy?.task === 'study' && assist.busy.id === node.id;
+  const open = kids.length ? descendantsOf(map, node.id).filter((n) => !s.progress[map.id]?.[n.id]?.completedAt).length : 0;
+  const finish = (known: boolean, all = false) => { setAsking(undefined); play(all || kids.length ? 'big' : 'complete'); s.complete(map.id, node.id, known, all); };
+  // With open branches below, "finished" can mean two things.
+  const claim = (known: boolean) => { if (open) setAsking(known ? 'known' : 'complete'); else finish(known); };
   return (
     <div data-panel data-hue={hue} className="flex flex-col gap-5 p-5">
       <header>
@@ -48,15 +53,17 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
 
       <div className="flex flex-col gap-2.5">
         {done ? e.status === 'review' && <button type="button" className="key gold" {...press('R')} onClick={() => { s.review(map.id, node.id); play('complete'); }}>{t('review')}<Key k="R" /></button>
-          : e.status !== 'locked' && !root && <button type="button" className="key go" {...press('C')} onClick={() => { play(kids.length ? 'big' : 'complete'); s.complete(map.id, node.id); }}><Icon name="check" />{t('complete')}<Key k="C" /></button>}
+          : e.status !== 'locked' && !root && <button type="button" className="key go" {...press('C')} onClick={() => claim(false)}><Icon name="check" />{t('complete')}<Key k="C" /></button>}
         <div className="grid grid-cols-2 gap-2.5">
           {onFocus && focusId !== node.id && <button type="button" className="key small" {...press('M')} onClick={() => onFocus(node.id)}>{t('center')}<Key k="M" /></button>}
           <button type="button" className="key small" {...press('P')} onClick={() => go('path', map.id, node.id)}>{t('makePath')}<Key k="P" /></button>
           <button type="button" className="key small" {...press('E')} onClick={onPractice}>{t('practice')}<Key k="E" /></button>
-          {!done && !root && <button type="button" className="key small" {...press('K')} onClick={() => s.complete(map.id, node.id, true)}>{t('alreadyKnow')}<Key k="K" /></button>}
+          {!done && !root && <button type="button" className="key small" {...press('K')} onClick={() => claim(true)}>{t('alreadyKnow')}<Key k="K" /></button>}
           {done && <button type="button" className="key small" {...press('O')} onClick={() => s.reopen(map.id, node.id)}>{t('reopen')}<Key k="O" /></button>}
         </div>
       </div>
+
+      {asking && <WholeBranch title={name(node.title)} count={open} onChoose={(all) => finish(asking === 'known', all)} onClose={() => setAsking(undefined)} />}
 
       {e.status === 'locked' && <section className="rounded-2xl bg-bg p-4">
         {e.missing.length > 0 && <><h3 className="mb-2">{t('needsFirst')}</h3><div className="flex flex-wrap gap-2">{e.missing.map((id) => map.nodes[id] && <button key={id} type="button" className="key small" onClick={() => onSelect(id)}>{name(map.nodes[id].title)}</button>)}</div></>}

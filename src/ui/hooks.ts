@@ -38,7 +38,7 @@ export function useAssist(map: SkillMap) {
     siblings: n.parentId ? childrenOf(map, n.parentId).filter((s) => s.id !== n.id).map((s) => name(s.title)).slice(0, 60) : [], existing: childrenOf(map, n.id).map((s) => name(s.title)).slice(0, 60), elsewhere: elsewhere(n), deeper: !!n.leaf,
   });
   return {
-    put, context,
+    put, name, context,
     on: !!providers?.length, providers: providers ?? [], checking: providers === undefined, busy, problem, clear: () => setProblem(undefined),
     grow: (n: SkillNode) => run('grow', n, async () => {
       const r = await ask('expand', context(n));

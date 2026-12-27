@@ -50,11 +50,11 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
 
 <p align="center"><img src="docs/images/en/chatgpt.png" width="88%" alt="The three ChatGPT steps on the New map page"></p>
 
-1. Write your subject and choose a size: short, detailed or huge (up to 400–1000 skills).
+1. Write your subject and choose how far it goes: as many skills as the subject has, short, or expert (everything, 1000 skills and more).
 2. Press <b>Copy the prompt</b> and paste it into ChatGPT, Gemini or Claude. If the answer ends with CONTINUE, write “continue”.
 3. Paste the whole answer back. Levels, hours, order, goals and tasks all arrive on the map.
 
-The same works for one skill: select it and press <b>With ChatGPT</b> to give it new branches. No key, and none of the site’s AI limit is used.
+The same works for one skill: select it and press <b>With ChatGPT</b> to give it new branches. For the whole map, press the last level, <b>Expert</b>, and then <b>Deepen to expert level</b>. No key, and none of the site’s AI limit is used.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> A closer look
 
@@ -90,6 +90,8 @@ The same works for one skill: select it and press <b>With ChatGPT</b> to give it
 | <kbd>R</kbd> | I reviewed it |
 | <kbd>O</kbd> | Undo completion |
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Move between skills |
+| <kbd>1</kbd> <kbd>2</kbd> | In the window of a skill with branches: only this skill, or everything below it too |
+| <kbd>Ctrl Z</kbd> <kbd>Ctrl Y</kbd> | Undo and redo |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Start on your computer
 
@@ -201,11 +203,11 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
 
 <p align="center"><img src="docs/images/az/chatgpt.png" width="88%" alt="Yeni xəritə səhifəsində ChatGPT-nin üç addımı"></p>
 
-1. Mövzunu yaz və həcmini seç: qısa, ətraflı və ya nəhəng (400–1000 bacarığa qədər).
+1. Mövzunu yaz və həcmini seç: mövzuda neçə bacarıq varsa, qısa və ya ekspert (hamısı, 1000-dən çox bacarıq).
 2. <b>Sorğunu kopyala</b> düyməsini bas və sorğunu ChatGPT, Gemini və ya Claude-a yapışdır. Cavabın sonunda CONTINUE yazılıbsa, “continue” yaz.
 3. Cavabın hamısını geri yapışdır. Səviyyələr, saatlar, ardıcıllıq, məqsədlər və tapşırıqlar xəritəyə düşür.
 
-Bir bacarıq üçün də belədir: onu seç və <b>ChatGPT ilə</b> düyməsini bas, yeni budaqları olsun. Açar lazım deyil, saytın süni intellekt limitinə də toxunmur.
+Bir bacarıq üçün də belədir: onu seç və <b>ChatGPT ilə</b> düyməsini bas, yeni budaqları olsun. Bütün xəritə üçün sonuncu səviyyəni, <b>Ekspert</b>i seç və <b>Ekspert səviyyəsinədək dərinləşdir</b> düyməsini bas. Açar lazım deyil, saytın süni intellekt limitinə də toxunmur.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yaxından bax
 
@@ -241,6 +243,8 @@ Bir bacarıq üçün də belədir: onu seç və <b>ChatGPT ilə</b> düyməsini 
 | <kbd>R</kbd> | Təkrar etdim |
 | <kbd>O</kbd> | Tamamlamanı geri al |
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Bacarıqlar arasında gəz |
+| <kbd>1</kbd> <kbd>2</kbd> | Budaqları olan bacarığın pəncərəsində: yalnız özü və ya altındakıların hamısı |
+| <kbd>Ctrl Z</kbd> <kbd>Ctrl Y</kbd> | Geri qaytar və yenidən tətbiq et |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Kompüterdə işə sal
 
@@ -352,11 +356,11 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
 
 <p align="center"><img src="docs/images/tr/chatgpt.png" width="88%" alt="Yeni harita sayfasındaki üç ChatGPT adımı"></p>
 
-1. Konunu yaz ve boyutunu seç: kısa, ayrıntılı veya devasa (400–1000 beceriye kadar).
+1. Konunu yaz ve boyutunu seç: konuda ne kadar beceri varsa, kısa veya uzman (hepsi, 1000’den fazla beceri).
 2. <b>İstemi kopyala</b> düğmesine bas ve ChatGPT, Gemini veya Claude’a yapıştır. Cevabın sonunda CONTINUE yazıyorsa “continue” yaz.
 3. Cevabın tamamını geri yapıştır. Seviyeler, saatler, sıra, hedefler ve görevler haritaya gelir.
 
-Tek bir beceri için de böyledir: onu seç ve <b>ChatGPT ile</b> düğmesine bas, yeni dalları olsun. Anahtar gerekmez, sitenin AI limitine de dokunmaz.
+Tek bir beceri için de böyledir: onu seç ve <b>ChatGPT ile</b> düğmesine bas, yeni dalları olsun. Bütün harita için son seviyeyi, <b>Uzman</b>ı seç ve <b>Uzman seviyesine kadar derinleştir</b> düğmesine bas. Anahtar gerekmez, sitenin AI limitine de dokunmaz.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yakından bak
 
@@ -392,6 +396,8 @@ Tek bir beceri için de böyledir: onu seç ve <b>ChatGPT ile</b> düğmesine ba
 | <kbd>R</kbd> | Tekrar ettim |
 | <kbd>O</kbd> | Tamamlamayı geri al |
 | <kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> | Beceriler arasında gez |
+| <kbd>1</kbd> <kbd>2</kbd> | Dalları olan becerinin penceresinde: yalnız kendisi ya da altındakilerin hepsi |
+| <kbd>Ctrl Z</kbd> <kbd>Ctrl Y</kbd> | Geri al ve yinele |
 
 ### <img src="docs/images/icons/file.svg" height="24" alt=""> Bilgisayarında başlat
 

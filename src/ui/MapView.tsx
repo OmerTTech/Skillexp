@@ -4,7 +4,7 @@ import { PATTERNS, type Pattern } from '../domain/layout.ts';
 import { nextSteps } from '../domain/progress.ts';
 import { ancestorsOf, childrenOf, normalize } from '../domain/tree.ts';
 import type { SkillMap, SkillNode, Status } from '../domain/types.ts';
-import { percent, useT } from '../i18n/index.ts';
+import { numberText, percent, useT } from '../i18n/index.ts';
 import { go } from '../lib/route.ts';
 import { useStore } from '../store/store.ts';
 import { Icon } from './bits.tsx';
@@ -13,6 +13,7 @@ import { MapLanguage } from './MapLanguage.tsx';
 import { ShareDialog } from './Share.tsx';
 import { MapCanvas, type CanvasHandle } from './MapCanvas.tsx';
 import { NodePanel } from './NodePanel.tsx';
+import { ChatBranches } from './ChatSteps.tsx';
 import { PracticeDialog } from './Practice.tsx';
 
 /** Colour of a skill: the branch of the current centre it belongs to. */
@@ -31,7 +32,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
   const [selected, setSelected] = useState(focusId);
   const [panel, setPanel] = useState(false);
   const [level, setLevel] = useState<number>();
-  const [practice, setPractice] = useState<SkillNode>();
+  const [practice, setPractice] = useState<SkillNode>(), [deep, setDeep] = useState(false);
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const canvas = useRef<CanvasHandle>(null), search = useRef<HTMLInputElement>(null);
@@ -86,7 +87,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
       else if (k === 'z') canvas.current?.show(selId);
       else if (e.key === '+' || e.key === '=') canvas.current?.zoom(1.5);
       else if (e.key === '-') canvas.current?.zoom(1 / 1.5);
-      else if (e.key === 'Enter' && e.target === document.body) focus(selId);
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target === document.body) { e.preventDefault(); focus(selId); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -132,10 +133,11 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
           </div>
         </div>
         <div className="flex gap-2 no-bar overflow-x-auto pb-1 *:pointer-events-auto *:shrink-0" role="group" aria-label={t('levels')}>
-          <button type="button" className="key small" aria-pressed={level === undefined} onClick={() => setLevel(undefined)}>{t('allLevels')}</button>
+          <button type="button" className="key small" aria-pressed={level === undefined} onClick={() => setLevel(undefined)}>{t('allLevels')} <span className="tabular-nums opacity-75">{numberText(lang, Object.keys(map.nodes).length - 1)}</span></button>
           {map.levels.map((l, i) => <button key={i} type="button" className="key small whitespace-nowrap" aria-pressed={level === i} onClick={() => setLevel(i)}>{name(l)}
             {i > ev.unlocked ? <span role="img" aria-label={t('levelLocked')}><Icon name="lock" size={16} /></span> : <span className="tabular-nums opacity-75">{percent(lang, ev.levels[i]!)}</span>}</button>)}
         </div>
+        {level === map.levels.length - 1 && <div className="*:pointer-events-auto"><button type="button" className="key small go" onClick={() => setDeep(true)}><Icon name="branch" size={18} />{t('deepOpen')}</button></div>}
         <div className="*:pointer-events-auto"><MapLanguage map={map} /></div>
         </div>
         <div className="absolute bottom-4 right-3 flex flex-col gap-2 sm:right-4" style={covered.r ? { right: covered.r + 16 } : undefined}>
@@ -150,6 +152,7 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
         <NodePanel key={selId} map={map} ev={ev} node={map.nodes[selId]!} hue={hueOf(map, focusId, selId)} assist={assist} focusId={focusId} onFocus={focus} onSelect={reveal} onPractice={() => setPractice(map.nodes[selId])} onClose={() => setPanel(false)} />
       </aside>}
       {sharing && <ShareDialog map={map} onClose={() => setSharing(false)} />}
+      {deep && <ChatBranches map={map} node={map.nodes[map.rootId]!} assist={assist} onClose={() => setDeep(false)} />}
       {practice && <PracticeDialog map={map} node={practice} onClose={() => setPractice(undefined)} />}
     </div>
   );

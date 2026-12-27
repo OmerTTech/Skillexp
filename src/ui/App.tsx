@@ -64,7 +64,12 @@ export function App() {
   useEffect(() => { if (map) useStore.getState().touch(map.id); }, [map]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !(e.target instanceof HTMLElement && e.target.closest('input, textarea'))) { e.preventDefault(); useStore.getState().undo(); }
+      // By the place of the key as well, for keyboards with other letters.
+      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : e.code.replace('Key', '').toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === 'z' || k === 'y') && !(e.target instanceof HTMLElement && e.target.closest('input, textarea'))) {
+        e.preventDefault();
+        if (k === 'y' || e.shiftKey) useStore.getState().redo(); else useStore.getState().undo();
+      }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -139,14 +144,14 @@ function ToastBar() {
   const toast = useStore((s) => s.toast);
   useEffect(() => {
     if (!toast) return;
-    const id = setTimeout(() => useStore.getState().dismiss(toast.id), toast.undo ? 6500 : 3500);
+    const id = setTimeout(() => useStore.getState().dismiss(toast.id), toast.undo || toast.redo ? 6500 : 3500);
     return () => clearTimeout(id);
   }, [toast]);
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4 wide:bottom-6 wide:top-auto">
       {toast && <div key={toast.id} className="rise pointer-events-auto flex items-center gap-4 rounded-2xl bg-ink py-2.5 pl-5 pr-3 font-extrabold text-bg shadow-xl">
         <span>{t(`t_${toast.kind}`, { n: toast.count ?? 0 })}{!!toast.xp && <span className="ml-3 rounded-lg bg-gold px-2 py-0.5 text-[#2f2203]">+{toast.xp} XP</span>}</span>
-        {toast.undo && <button type="button" className="rounded-xl px-3 py-1.5 underline underline-offset-4 hover:opacity-75" onClick={() => useStore.getState().undo()}>{t('undo')}</button>}</div>}
+        {(toast.undo || toast.redo) && <button type="button" className="rounded-xl px-3 py-1.5 underline underline-offset-4 hover:opacity-75" onClick={() => { const s = useStore.getState(); if (toast.redo) s.redo(); else s.undo(); }}>{t(toast.redo ? 'redo' : 'undo')}</button>}</div>}
     </div>
   );
 }

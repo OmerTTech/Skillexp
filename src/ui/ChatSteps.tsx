@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { parseOutline } from '../domain/outline.ts';
-import { branchPrompt } from '../domain/chat-prompt.ts';
-import type { Proposal } from '../domain/tree.ts';
+import { parseOutline, readHead } from '../domain/outline.ts';
+import { branchPrompt, deepenPrompt, morePrompt } from '../domain/chat-prompt.ts';
+import { childrenOf, type Proposal } from '../domain/tree.ts';
 import type { SkillMap, SkillNode, Text } from '../domain/types.ts';
 import { numberText, useT } from '../i18n/index.ts';
 import { play } from '../lib/sound.ts';
@@ -47,23 +47,40 @@ const inside = (list: Proposal[], put: (x: string) => Text): Proposal[] => {
     ...(p.practices ? { practices: p.practices.map((x) => ({ title: say(x.title), detail: say(x.detail), criteria: x.criteria.map(say) })) } : {}), ...(p.children ? { children: inside(p.children, put) } : {}) }));
 };
 
-/** The same three steps for the branches of one skill. */
+/** Every skill as a line, whole layers left out from the bottom when a map is too large for one message. */
+const outlineOf = (map: SkillMap, name: (x: Text) => string): string => {
+  const lines: { d: number; text: string }[] = [];
+  const walk = (id: string, d: number) => { for (const c of childrenOf(map, id)) { lines.push({ d, text: `${'  '.repeat(d)}- ${name(c.title)} {${c.level + 1}}` }); walk(c.id, d + 1); } };
+  walk(map.rootId, 0);
+  let deepest = lines.reduce((m, l) => Math.max(m, l.d), 0), left = lines;
+  while (left.length > 1200 && deepest > 1) { deepest--; left = lines.filter((l) => l.d <= deepest); }
+  return left.map((l) => l.text).join('\n') || '(empty)';
+};
+
+/** The same three steps for the branches of one skill, or, for the centre of the map, for everything the map still lacks. */
 export function ChatBranches({ map, node, assist, onClose }: { map: SkillMap; node: SkillNode; assist: Assist; onClose(): void }) {
   const { t, name, lang } = useT();
   const [value, setValue] = useState(''), [nothing, setNothing] = useState(false);
+  const whole = node.id === map.rootId;
   const list = useMemo(() => {
     const got = parseOutline(value), own = name(node.title).toLowerCase();
     // Some answers repeat the skill itself at the top.
     return got.length === 1 && got[0]!.children?.length && String(got[0]!.title).toLowerCase() === own ? got[0]!.children : got;
   }, [value, node, name]);
+  const plan = useMemo(() => readHead(value).plan, [value]), more = whole ? morePrompt(list, plan) : undefined;
   const found = count(list);
+  const prompt = () => {
+    const c = assist.context(node);
+    return whole ? deepenPrompt({ map: c.map, goal: c.goal, levels: c.levels, lang: c.lang, count: Object.keys(map.nodes).length - 1, outline: outlineOf(map, assist.name) }) : branchPrompt(c);
+  };
   const add = () => {
     if (!useStore.getState().grow(map.id, node.id, inside(list, assist.put), 'ai')) { setNothing(true); return; }
     play('step'); onClose();
   };
   return (
-    <Dialog title={t('chatBranchesOf', { name: name(node.title) })} onClose={onClose}>
-      <ChatSteps about={t('chatContext')} prompt={() => branchPrompt(assist.context(node))} value={value} onChange={(v) => { setValue(v); setNothing(false); }} />
+    <Dialog title={whole ? t('deepTitle') : t('chatBranchesOf', { name: name(node.title) })} onClose={onClose}>
+      {whole && <p className="mb-5 text-muted">{t('deepHint', { n: numberText(lang, Object.keys(map.nodes).length - 1) })}</p>}
+      <ChatSteps about={t(whole ? 'deepContext' : 'chatContext')} prompt={prompt} part={more && plan ? { n: found, all: plan.reduce((s, b) => s + b.n, 0), more } : undefined} value={value} onChange={(v) => { setValue(v); setNothing(false); }} />
       {found > 0 && <p role="status" className="mt-5 flex items-center gap-2 font-extrabold"><Icon name="check" size={20} />{t('foundSkills', { n: numberText(lang, found) })}</p>}
       {(nothing || (value.trim().length > 40 && !found)) && <p role="alert" className="mt-5 text-warn">{t(nothing ? 'chatNothingNew' : 'noStructure')}</p>}
       <button type="button" className="key go mt-5" disabled={!found} onClick={add}>{t('chatAdd')}</button>

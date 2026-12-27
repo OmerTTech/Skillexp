@@ -32,6 +32,14 @@ describe('taxonomy', () => {
     expect(ancestorsOf(m, at)).toHaveLength(60);
     expect(descendantsOf(m, m.rootId)).toHaveLength(60);
   });
+  it('hangs new skills under one that exists, and leaves the old ones as they are', () => {
+    const m = small(), a = find(m, 'A'), before = structuredClone(m.nodes);
+    const r = graft(m, m.rootId, [{ title: 'a', level: 3, summary: 'other', children: [{ title: 'A1', children: [{ title: 'Deep' }] }, { title: 'Fresh', after: ['A1'] }] }], 'ai');
+    expect(r.added).toHaveLength(2);
+    for (const [id, n] of Object.entries(before)) expect(r.map.nodes[id]).toEqual(n);
+    expect(find(r.map, 'Deep').parentId).toBe(find(m, 'A1').id);
+    expect(find(r.map, 'Fresh')).toMatchObject({ parentId: a.id, prereqs: [find(m, 'A1').id] });
+  });
   it('drops duplicates of siblings, ancestors and earlier proposals', () => {
     const m = small();
     const r = graft(m, find(m, 'A').id, [{ title: ' a1 ' }, { title: 'A' }, { title: 'New' }, { title: 'new!' }, { title: '  ' }], 'ai');
@@ -314,7 +322,7 @@ describe('target date', () => {
 
 describe('answers from a chat assistant', () => {
   it('reads the format its own prompt asks for', () => {
-    for (const size of ['short', 'full', 'huge'] as const) {
+    for (const size of ['auto', 'short', 'expert'] as const) {
       const prompt = chatPrompt({ subject: 'X', goal: '', known: '', levels: ['A', 'B'], lang: 'en', size }), example = prompt.split('Example:\n')[1]!.split('\n\n')[0]!;
       expect(parseOutline(example)).toEqual([{ title: 'Main branch', level: 0, hours: [20, 40], tier: 'core', summary: 'One sentence about the branch', children: [
         { title: 'Group of skills', level: 0, hours: [8, 14], tier: 'core', summary: 'One sentence about the group', children: [
@@ -340,6 +348,7 @@ describe('answers from a chat assistant', () => {
     expect(list[0]!.children!.map((x) => [x.title, x.level, x.tier])).toEqual([['One', 1, 'core'], ['Two', 2, 'optional']]);
     const { plan } = readHead('@plan: A 20 | B 2 | total 22');
     expect(plan).toEqual([{ title: 'A', n: 20 }, { title: 'B', n: 2 }]);
+    expect(readHead('@plan: A 20 | B 30 | ümumi 50').plan).toHaveLength(2);
     expect(morePrompt(list, plan)).toContain('A (3 of 20), B (1 of 2)');
     expect(morePrompt(list, [{ title: 'A', n: 3 }])).toBeUndefined();
     expect(morePrompt(list, undefined)).toBeUndefined();

@@ -146,6 +146,73 @@ test('keys press the buttons of the selected skill', async ({ page }) => {
   await expect(page).toHaveURL(/#\/path/);
 });
 
+test('finishing a skill with branches asks whether everything below is known too, and steps go back and forth @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Frontend development', exact: true }).click();
+  await still(page, 'Frontend development');
+  const panel = page.locator('[data-panel]'), box = page.getByRole('dialog'), pct = panel.locator('header strong');
+  const find = async (name: string) => {
+    const search = page.getByRole('searchbox');
+    if (!(await search.isVisible())) await page.getByRole('button', { name: 'Find a skill' }).click();
+    await search.fill(name);
+    await page.getByRole('listitem').filter({ hasText: name }).first().getByRole('button').click();
+    await expect(panel.getByRole('heading', { name, exact: true })).toBeVisible();
+  };
+  await find('HTML');
+  await page.keyboard.press('k');
+  await expect(box.getByRole('button', { name: /^Only HTML/ })).toBeFocused();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/whole.png` });
+  // Space takes the first choice: the skill alone.
+  await page.keyboard.press('Space');
+  await expect(box).toHaveCount(0);
+  await expect(pct).toHaveText('100%');
+  await find('Semantic HTML');
+  await expect(pct).toHaveText('0%');
+  await page.keyboard.press('Control+z');
+  await find('HTML');
+  await expect(pct).toHaveText('0%');
+  await page.keyboard.press('Control+y');
+  await expect(pct).toHaveText('100%');
+  await page.keyboard.press('Control+z');
+  await expect(pct).toHaveText('0%');
+  // 2: really everything.
+  await page.keyboard.press('k');
+  await page.keyboard.press('2');
+  await expect(page.getByText(/skills are at 100%/)).toBeVisible();
+  await find('Semantic HTML');
+  await expect(pct).toHaveText('100%');
+  await page.keyboard.press('Control+z');
+  await expect(pct).toHaveText('0%');
+  await page.keyboard.press('Control+Shift+z');
+  await expect(pct).toHaveText('100%');
+  expect(errors).toEqual([]);
+});
+
+test('Expert deepens the whole map: new skills hang on the old ones @phone', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: (x: string) => { (window as unknown as { copied: string }).copied = x; return Promise.resolve(); } } }));
+  const errors = await start(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Frontend development', exact: true }).click();
+  await still(page, 'Frontend development');
+  const all = page.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^All/ }), before = Number((await all.innerText()).replace(/\D/g, ''));
+  expect(before).toBeGreaterThan(200);
+  await page.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^Expert/ }).click();
+  await page.getByRole('button', { name: 'Deepen to expert level' }).click();
+  const box = page.getByRole('dialog');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/deep.png` });
+  await box.getByRole('button', { name: 'Copy the prompt' }).click();
+  const prompt = await page.evaluate(() => (window as unknown as { copied: string }).copied);
+  expect(prompt).toContain(`A skill map of ${before} skills`);
+  expect(prompt).toContain('  - Semantic HTML {');
+  await box.getByLabel('Paste the answer here').fill('- HTML {1; 5-9; core}\n  - Semantic HTML {1; 1-2; core}\n    - Accessible name computation {4; 1-2; optional}\n- Browser internals {4; 9-20; optional}\n  - Compositor layers {4; 2-3; optional}');
+  await box.getByRole('button', { name: 'Add the branches' }).click();
+  await expect(box).toHaveCount(0);
+  await expect(all).toContainText(String(before + 3));
+  await expect(page.getByRole('button', { name: /^Browser internals/ }).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 function pdf(lines: string[]): Buffer {
   const text = `BT /F1 12 Tf 60 760 Td 18 TL ${lines.map((l) => `(${l}) Tj T*`).join(' ')} ET`;
   const objects = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${text.length}>>stream\n${text}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
@@ -311,10 +378,10 @@ test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its b
   const errors = await start(page), copied = () => page.evaluate(() => (window as unknown as { copied: string }).copied);
   await page.goto('/#/new');
   await page.getByLabel('Subject', { exact: true }).fill('Chess');
-  await page.getByRole('button', { name: 'Huge', exact: true }).click();
+  await page.getByRole('button', { name: 'Expert: everything', exact: true }).click();
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/chat-new.png`, fullPage: true });
   await page.getByRole('button', { name: 'Copy the prompt' }).click();
-  expect(await copied()).toContain('400 to 1000 skills');
+  expect(await copied()).toContain('1000 skills and more');
   await page.getByLabel('Paste the answer here').fill('```\n@title: Chess\n@levels: Club | Master\n@plan: Openings 9 | Endgames 2 | total 11\n- Openings {1; 5-9; core}\n  > Starts a game with a plan.\n  - Italian Game {1; 2-3; core}\n    > Plays the main line.\n    + Names the ideas behind the first five moves\n    ! Ten games: play it as White => five moves from memory | no lost pawn\n```\nCONTINUE\n```\n- Endgames {2; 6-9; recommended; after: Openings}\n  - Rook endings {2; 3-4; core}\n```\nDONE');
   await expect(page.getByText('4 skills found')).toBeVisible();
   await expect(page.getByText('4 of the 11 planned skills have arrived.')).toBeVisible();
