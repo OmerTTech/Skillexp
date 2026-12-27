@@ -59,7 +59,7 @@ A map made by a formula is worthless, and it shows at once. Decide every value f
 - Importance follows the goal, not the level. A hard skill can be core, an easy one optional.
 - Groups have the size they really have: one has 3 skills, another 9. Branches differ just as much.
 - Each skill stands under the parent where an expert would look for it, and only once in the whole map.
-- If the learner's time or a deadline is given, work out how many hours there are. The core skills together fit into that time; everything beyond is recommended or optional.`;
+- If the learner's time or a deadline is given, work out how many hours there are. The core skills together fit into that time; everything beyond is recommended or optional. Time never decides which skills exist: too little of it changes their importance and never removes a skill or a branch.`;
 
 const WHOLE = `DELIVERY: EVERYTHING AT ONCE
 Use your full power. The whole map comes in this one answer, from the first skill to the last, also when it has 1000, 2000 or more. There is no second message: nobody will ask you to go on.
@@ -194,4 +194,59 @@ ${FORMAT(EXAMPLE)}
 Before the first skill write the lines @title, @levels and @plan as in the first map, with corrected numbers.
 
 ${WHOLE}`;
+}
+
+const JSON_ONLY = 'Put this JSON object into one code block. If this chat can also explain, leave the explanation out.';
+/** Goals and tasks for one skill, in the same shape the AI of the site answers in. */
+export const studyPrompt = (r: { path: string[]; node: string; level: string; children: string[]; lang: MapLang }) => `Help me study one skill on my own. Do not teach it; say what to aim for and how to check it.
+
+Skill: ${r.node}
+Where it stands: ${r.path.join(' > ')}
+${r.level ? `Level: ${r.level}\n` : ''}${r.children.length ? `Its parts: ${r.children.join(', ')}\n` : ''}Language of every text: ${LANGUAGE_NAME(r.lang)}. Keep established technical terms.
+
+- "summary": two sentences, what I can do once I know it.
+- "objectives": 3 to 6 abilities that can be observed, each starting with a verb. Nothing vague such as "understand".
+- "practices": 3 tasks from easy to demanding, each 15 to 60 minutes with a clear result, and 2 to 4 checks I can tick off by myself.
+
+${JSON_ONLY}
+{"summary":"…","objectives":["…"],"practices":[{"title":"…","detail":"…","criteria":["…"]}]}`;
+
+/** A practice answer judged in a chat. The verdict is read there, so it is plain text. */
+export const reviewPrompt = (r: { map: string; node: string; task: string; criteria: string[]; answer: string; lang: MapLang }) => `You are a demanding but fair teacher. Check my answer to a practice task.
+
+Subject: ${r.map}
+Skill: ${r.node}
+Task: ${r.task}
+What counts:
+${r.criteria.map((c) => `- ${c}`).join('\n')}
+
+My answer:
+"""
+${r.answer}
+"""
+
+Answer in ${LANGUAGE_NAME(r.lang)}. Do not flatter me.
+1. A score from 0 to 100 and one sentence why.
+2. What is right.
+3. What is missing or wrong, each point with the correct version.
+4. One short question that shows whether I have understood the correction. Wait for my answer to it.`;
+
+/** All texts of a map, numbered, one per line. The numbers bring each translation back to its text. */
+export const translatePrompt = (r: { subject: string; from: MapLang; to: MapLang; texts: string[] }) => `Translate the short texts of a skill map from ${LANGUAGE_NAME(r.from)} into ${LANGUAGE_NAME(r.to)}.
+
+Subject: ${r.subject}
+- Use the words a teacher of this subject would use. Keep technical terms (React, HTML, legato, Present Perfect), names, code and symbols as they are. Keep titles as short as they are.
+- Return all ${r.texts.length} lines with their numbers, one text per line, nothing left out and nothing added.
+- ${r.texts.length > 120 ? 'This is long: write all lines into one text file named skillexp-translation.txt and give me the file. If you cannot make files, use one code block.' : 'Use one code block.'}
+
+${r.texts.map((x, i) => `${i + 1}. ${x.replace(/\s+/g, ' ')}`).join('\n')}`;
+
+/** Reads "12. text" lines back. What the chat left out stays in the old language. */
+export function readTranslation(answer: string, texts: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const line of answer.split('\n')) {
+    const m = /^\s*(\d+)[.)]\s+(.+?)\s*$/.exec(line), text = m && texts[Number(m[1]) - 1];
+    if (text && !out.has(text)) out.set(text, m[2]!.slice(0, 1000));
+  }
+  return out;
 }

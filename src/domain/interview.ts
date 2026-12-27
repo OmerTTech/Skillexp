@@ -32,18 +32,25 @@ Tell me in three sentences how it went. Then write one code block with a line fo
 - Title of a third skill {weak}
 "weak" means I should learn it again before a real interview. Leave out skills you did not ask about.
 
-Start now with the first question.`;
+Start now with the first question. Below that first question only, add one short line saying that I can write "stop" at any time to get the result, and that this result goes back into Skillexp.`;
 }
 
+const WORDS: Record<string, keyof Verdict | undefined> = { strong: 'strong', ok: 'ok', weak: 'weak', güclü: 'strong', güçlü: 'strong', orta: 'ok', zəif: 'weak', zayıf: 'weak' };
 export interface Verdict { strong: string[]; ok: string[]; weak: string[] }
 /** Finds the judged skills by their titles, in whatever language of the map the conversation was held. */
 export function readInterview(text: string, nodes: SkillNode[]): Verdict {
   const names = new Map<string, string>(), all = (x: Text) => (typeof x === 'string' ? [x] : Object.values(x));
   for (const n of nodes) for (const x of all(n.title)) if (!names.has(normalize(x))) names.set(normalize(x), n.id);
   const out: Verdict = { strong: [], ok: [], weak: [] }, seen = new Set<string>();
-  for (const m of text.matchAll(/^\s*(?:[-*•]\s*)?(?:#?\d+[.)]?\s+)?(.+?)\s*\{\s*(strong|ok|weak)\s*\}/gimu)) {
-    const id = names.get(normalize(m[1]!.replace(/\*\*|`/g, '')));
-    if (id && !seen.has(id)) { seen.add(id); out[m[2]!.toLowerCase() as keyof Verdict].push(id); }
+  // The format asked for is "- Title {weak}". Chats also write a table, "Title: weak" or the word in their own language.
+  for (const line of text.split('\n')) {
+    const m = /^(.+?)\s*(?:[{([|]|[:—–-]\s)\s*([\p{L}]+)\s*[})\]|]*\s*$/u.exec(line.replace(/\*\*|`/g, '').trim()), verdict = m && WORDS[m[2]!.toLowerCase()];
+    if (!verdict) continue;
+    const title = m[1]!.replace(/^[|\s]+/, '').replace(/[|:\s]+$/, ''), id = names.get(normalize(title)) ?? names.get(normalize(title.replace(/^[-*•]\s*/, '').replace(/^#?\d+[.)]?\s+/, '')));
+    if (id && !seen.has(id)) { seen.add(id); out[verdict].push(id); }
   }
   return out;
 }
+
+/** Somebody pasted a question of the interviewer instead of the result at its end. */
+export const stillAsking = (text: string) => !/[{[(|]\s*(strong|ok|weak)/i.test(text);

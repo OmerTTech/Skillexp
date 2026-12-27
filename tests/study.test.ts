@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { chatPrompt, repairPrompt, timeText } from '../src/domain/chat-prompt.ts';
-import { askable, interviewPrompt, readInterview } from '../src/domain/interview.ts';
+import { judgeAnswer, questionsAnswer } from '../src/domain/ai-schema.ts';
+import { chatPrompt, readTranslation, repairPrompt, timeText, translatePrompt } from '../src/domain/chat-prompt.ts';
+import { askable, interviewPrompt, readInterview, stillAsking } from '../src/domain/interview.ts';
 import { evaluate, reviewDue } from '../src/domain/progress.ts';
 import { budget, checkMap } from '../src/domain/quality.ts';
 import { createMap, type Proposal } from '../src/domain/tree.ts';
@@ -77,6 +78,28 @@ describe('interview', () => {
     expect(interviewPrompt({ map: 'Cooking', goal: '', lang: 'en', skills: nodes.map((n) => String(n.title)) })).toContain('- Slice');
     expect(readInterview('It went well.\n```\n- **Hold** {strong}\n2. slice {Weak}\n- Dice {ok}\n- Fry {weak}\n- Hold {weak}\n```', nodes)).toEqual({ strong: [idOf(m, 'Hold')], ok: [idOf(m, 'Dice')], weak: [idOf(m, 'Slice')] });
     expect(readInterview('nothing here', nodes)).toEqual({ strong: [], ok: [], weak: [] });
+  });
+});
+
+describe('answers that come back from a chat', () => {
+  it('reads a verdict from a table, from words of the site languages and with HTML names', () => {
+    const m = createMap({ title: 'HTML', levels: ['A'], lang: 'az', source: 'user' }, [{ title: '<body>' }, { title: '<h1>' }, { title: 'Sənəd iyerarxiyası' }, { title: 'Şərhlər və kodun təşkili' }]), all = Object.values(m.nodes);
+    const id = (t: string) => all.find((n) => n.title === t)!.id;
+    expect(readInterview('- <body> {strong}\n| <h1> | weak |\nSənəd iyerarxiyası: zəif\n3. Şərhlər və kodun təşkili — orta', all)).toEqual({ strong: [id('<body>')], ok: [id('Şərhlər və kodun təşkili')], weak: [id('<h1>'), id('Sənəd iyerarxiyası')] });
+  });
+  it('knows a question of the interviewer from a result nobody can use', () => {
+    expect(stillAsking('### Sual 1/10 — Sənəd iyerarxiyası\nHTML sənədinin iyerarxiyasını necə qurardın?')).toBe(true);
+    expect(stillAsking('- Something else {weak}')).toBe(false);
+  });
+  it('brings numbered translations back to their texts, also when lines are missing', () => {
+    const texts = ['Knife', 'Hold it', 'Slice'], p = translatePrompt({ subject: 'Cooking', from: 'en', to: 'tr', texts });
+    expect(p).toContain('3. Slice');
+    expect([...readTranslation('Here:\n1. Bıçak\n3) Dilimle\n9. Yok', texts)]).toEqual([['Knife', 'Bıçak'], ['Slice', 'Dilimle']]);
+  });
+  it('checks what the AI of the site says about an interview', () => {
+    expect(judgeAnswer.safeParse({ results: [{ n: 1, verdict: 'weak', feedback: 'x' }, { n: 2, verdict: 'great', feedback: 'y' }] }).data).toEqual({ summary: '', results: [{ n: 1, verdict: 'weak', feedback: 'x' }] });
+    expect(judgeAnswer.safeParse({ results: [] }).success).toBe(false);
+    expect(questionsAnswer.safeParse({ questions: [{ skill: 0, question: 'q' }] }).success).toBe(false);
   });
 });
 

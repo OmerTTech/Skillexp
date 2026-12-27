@@ -16,5 +16,7 @@ export const schemas: Record<AiTask, JsonSchema> = {
   expand: obj({ nodes: { type: 'array', items: obj(skill) } }),
   study: obj({ summary: text, objectives: texts, practices: { type: 'array', items: obj({ title: text, detail: text, criteria: texts }) } }),
   translate: obj({ texts: { type: 'array', items: obj({ n: { type: 'integer' }, text }) } }),
+  questions: obj({ questions: { type: 'array', items: obj({ skill: { type: 'integer' }, question: text }) } }),
+  judge: obj({ summary: text, results: { type: 'array', items: obj({ n: { type: 'integer' }, verdict: { type: 'string', enum: ['strong', 'ok', 'weak'] }, feedback: text }) } }),
   review: obj({ score: { type: 'integer' }, feedback: text, missing: texts }),
 };

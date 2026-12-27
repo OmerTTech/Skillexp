@@ -5,13 +5,13 @@ import { emptyProgress, LEVEL_PASS, type MapEval } from '../domain/progress.ts';
 import { ancestorsOf, childrenOf, descendantsOf, sameTitle } from '../domain/tree.ts';
 import type { EvidenceKind, SkillMap, SkillNode } from '../domain/types.ts';
 import { hoursText, timeText, percent, useT, type Key } from '../i18n/index.ts';
-import { HOSTED, useAiDoor } from '../lib/api.ts';
 import { researchLinks } from '../lib/research.ts';
 import { go } from '../lib/route.ts';
 import { play } from '../lib/sound.ts';
 import { useStore } from '../store/store.ts';
 import { Field, Icon, Meter } from './bits.tsx';
-import { ChatBranches } from './ChatSteps.tsx';
+import { ChatBranches, ChatStudy } from './ChatSteps.tsx';
+import { NoAi, WayKeys } from './Ways.tsx';
 import { WholeBranch } from './WholeBranch.tsx';
 import type { Assist } from './hooks.ts';
 
@@ -25,8 +25,8 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   map: SkillMap; ev: MapEval; node: SkillNode; hue: number; assist: Assist; focusId?: string; onFocus?(id: string): void; onSelect(id: string): void; onPractice(): void; onClose(): void;
 }) {
   const { t, name, lang } = useT();
-  const [noAi, setNoAi] = useState(false), [chat, setChat] = useState(false), [asking, setAsking] = useState<'complete' | 'known'>();
-  const s = useStore.getState(), door = useAiDoor();
+  const [noAi, setNoAi] = useState<'grow' | 'study'>(), [learning, setLearning] = useState(false), [chat, setChat] = useState(false), [asking, setAsking] = useState<'complete' | 'known'>();
+  const s = useStore.getState();
   const p = useStore((x) => x.progress[map.id]?.[node.id]) ?? emptyProgress();
   const e = ev.nodes.get(node.id)!;
   const kids = childrenOf(map, node.id);
@@ -79,7 +79,10 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
 
       {node.summary && <p className="leading-relaxed">{name(node.summary)}</p>}
       {!!node.objectives?.length && <section><h3 className="mb-2">{t('objectives')}</h3><ul className="flex flex-col gap-1.5">{node.objectives.map((o, i) => <li key={i} className="flex gap-2.5"><span className="mt-2.5 size-2 shrink-0 rounded-full bg-(--hue)" />{name(o)}</li>)}</ul></section>}
-      {assist.on && !node.objectives?.length && <button type="button" className="key small" disabled={!!assist.busy} onClick={() => void assist.study(node)}>{studying ? t('explaining') : t('explain')}</button>}
+      {!node.objectives?.length && !root && <section><h3 className="mb-2">{t('explain')}</h3>
+        <WayKeys about={t('explain')} site={studying ? t('explaining') : undefined} busy={!!assist.busy} onPrompt={() => setLearning(true)} onSite={() => { if (assist.on) void assist.study(node); else setNoAi('study'); }} />
+        {noAi === 'study' && !assist.on && <div className="mt-3"><NoAi /></div>}
+        {learning && <ChatStudy map={map} node={node} assist={assist} onClose={() => setLearning(false)} />}</section>}
       {!kids.length && !root && <p><span className="text-muted">{t('effort')}: </span><strong>{hoursText(t, node.hours)}</strong>{spent > 0 && <><br /><span className="text-muted">{t('timeSpent')}: </span><strong>{timeText(t, spent)}</strong></>}</p>}
       {!kids.length && !root && e.status !== 'locked' && <div className="-mt-2 empty:hidden"><TimerKey mapId={map.id} nodeId={node.id} /></div>}
 
@@ -87,10 +90,9 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
 
       <section><h3 className="mb-2">{t('branches')}</h3>
         {kids.length > 0 && <div className="mb-3 flex flex-wrap gap-2">{kids.slice(0, 40).map((k) => <button key={k.id} type="button" className="key small" onClick={() => onSelect(k.id)}>{name(k.title)}{ev.nodes.get(k.id)!.crowns > 0 && <Icon name="check" size={16} />}</button>)}</div>}
-        <div className="flex flex-wrap gap-2"><button type="button" className="key small go" disabled={!!assist.busy} onClick={() => { if (assist.on) void assist.grow(node); else setNoAi(true); }}><Icon name="branch" size={18} />{growing ? t('growing') : t('grow')}</button>
-          <button type="button" className="key small" onClick={() => setChat(true)}><Icon name="file" size={18} />{t('chatGrow')}</button></div>
+        <WayKeys brief={!node.objectives?.length && !root} about={t('chatGrow')} site={growing ? t('growing') : undefined} busy={!!assist.busy} onPrompt={() => setChat(true)} onSite={() => { if (assist.on) void assist.grow(node); else setNoAi('grow'); }} />
         {chat && <ChatBranches map={map} node={node} assist={assist} onClose={() => setChat(false)} />}
-        {noAi && !assist.on && <div role="status" className="mt-3 rounded-xl bg-bg p-3.5"><p className="mb-3 text-sm">{t(door ? 'aiSignIn' : HOSTED ? 'growNeedsKey' : 'growOffline')}</p><a className="key small" href="#/settings">{t(door ? 'signIn' : HOSTED ? 'keyAdd' : 'settings')}</a></div>}
+        {noAi === 'grow' && !assist.on && <div className="mt-3"><NoAi /></div>}
         {node.leaf && !kids.length && <p className="mt-2 text-sm text-muted">{t('leafNote')}</p>}
         {assist.problem && <p role="alert" className="mt-2 text-warn">{t(`ai_${assist.problem}`)}</p>}
         <AddChild key={node.id} onAdd={(title) => s.grow(map.id, node.id, [{ title, level: node.level }], 'user')} />

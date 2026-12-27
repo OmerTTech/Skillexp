@@ -16,6 +16,8 @@ import { Choice, Field, Icon } from './bits.tsx';
 import { ChatSteps, count } from './ChatSteps.tsx';
 import { Flag } from './Lang.tsx';
 import { MapCheck } from './MapCheck.tsx';
+import { joined, Mic } from './Mic.tsx';
+import { useWay, Ways } from './Ways.tsx';
 import { budget } from '../domain/quality.ts';
 import { dayKey } from '../domain/week.ts';
 
@@ -35,7 +37,7 @@ export function NewMap({ first }: { first: boolean }) {
   const [size, setSize] = useState<Size>('auto'), head = useMemo(() => readHead(outline), [outline]);
   const [mode, setMode] = useState<LevelMode>('auto'), [custom, setCustom] = useState('');
   const [docs, setDocs] = useState<Doc[]>([]), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  const [picked, setPicked] = useState<Lang[]>(), [other, setOther] = useState<string>();
+  const [picked, setPicked] = useState<Lang[]>(), [other, setOther] = useState<string>(), [way, setWay] = useWay();
   const file = useRef<HTMLInputElement>(null);
   const on = !!ai?.length, service = ai?.join(' / ') ?? '';
   const ready = useMemo(() => LIBRARY.find((e) => subject.trim().length > 2 && e.match.test(subject)), [subject]);
@@ -87,17 +89,20 @@ export function NewMap({ first }: { first: boolean }) {
   // A map that a chat has finished, or a very long list: the AI of the site would only make a small one of it, and run out of time.
   const whole = listed && (!!head.title || found > 150);
   const material = texts.length > 0 || outline.trim().length > 0, needsConsent = on && texts.length > 0 && !consent;
+  // A course file is read by the site, so its AI stays at hand there whichever way is chosen.
+  const siteAi = on && !whole && (way === 'site' || texts.length > 0);
 
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-8 sm:pt-10">
       <h1 className="text-4xl leading-tight sm:text-5xl">{first ? t('welcome') : t('newMap')}</h1>
       <p className="mb-8 mt-2 max-w-2xl text-lg text-muted">{t('welcomeLead')}</p>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); if (whole) { if (!langMissing) fromTopics(); return; } if (!busy && subject.trim() && on && !needsConsent && !langMissing) void withAi(); }}>
+        <form className="flex flex-col gap-6" onSubmit={(e) => { e.preventDefault(); if (whole) { if (!langMissing) fromTopics(); return; } if (!busy && subject.trim() && siteAi && !needsConsent && !langMissing) void withAi(); }}>
           <div><Field label={t('subject')}><input className="!py-4 text-xl font-bold" value={subject} maxLength={200} autoFocus onChange={(e) => setSubject(e.target.value)} placeholder={t('subjectHint')} /></Field>
             {ready && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-raise px-4 py-3"><span className="flex-1">{t('readyMatch', { name: name(ready.title) })}</span><button type="button" className="key small go" onClick={() => finish(fromLibrary(ready.id, lang, extra))}>{t('useIt')}</button></div>}</div>
           <Field label={t('goal')}><input value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder={t('goalHint')} /></Field>
           <Field label={t('known')}><textarea rows={3} value={known} maxLength={3000} onChange={(e) => setKnown(e.target.value)} placeholder={t('knownHint')} /></Field>
+          <div className="-mt-4"><Mic onAdd={(x) => setKnown((old) => joined(old, x).slice(0, 3000))} /></div>
           <div className="grid gap-4 sm:grid-cols-2"><Field label={t('weeklyAsk')}><input type="number" inputMode="numeric" min={1} max={80} value={weekly} onChange={(e) => setWeekly(e.target.value)} /></Field>
             <Field label={t('dueAsk')}><input type="date" min={dayKey()} value={due} onChange={(e) => setDue(e.target.value)} /></Field></div>
           <div><p className="mb-2 font-extrabold">{t('levels')}</p><Choice<LevelMode> label={t('levels')} value={mode} onChange={setMode} options={[['auto', t('levelsAuto')], ['general', t('levelsGeneral')], ['cefr', t('levelsCefr')], ['custom', t('levelsCustom')]]} />
@@ -113,21 +118,22 @@ export function NewMap({ first }: { first: boolean }) {
             <button type="button" className="key small" onClick={() => file.current?.click()}><Icon name="file" size={18} />{t('chooseFiles')}</button>
             <ul className="mt-3 flex flex-col gap-2">{docs.map((d) => <li key={d.id} className="flex items-center gap-3 rounded-xl bg-raise px-4 py-2.5"><span className="min-w-0 flex-1"><strong className="block truncate">{d.name}</strong><span className={`text-sm ${d.problem ? 'text-warn' : 'text-muted'}`}>{d.problem ? t(`doc_${d.problem}`) : d.text ? t('charsRead', { n: numberText(lang, d.text.length) }) : t('readingFile')}</span></span>
               <button type="button" className="key quiet" aria-label={`${t('remove')}: ${d.name}`} onClick={() => setDocs(docs.filter((x) => x.id !== d.id))}><Icon name="close" size={18} /></button></li>)}</ul></div>
-          <section className="rounded-2xl bg-raise p-4 sm:p-5"><h2 className="text-xl">{t('chatTitle')}</h2><p className="mb-5 mt-1 text-sm text-muted">{t('chatHint')}</p>
+          <section className="rounded-2xl bg-raise p-4 sm:p-5"><h2 className="mb-4 text-xl">{t('wayMap')}</h2><Ways value={way} onChange={setWay} />
+            {way === 'site' ? <p className="mt-4 text-sm text-muted">{t('waySiteMap')}</p> : <><p className="my-5 text-sm text-muted">{t('chatHint')}</p>
             <ChatSteps part={part} about={t('chatStep1Hint')} prompt={request} missing={subject.trim() ? langMissing ? t('otherLangBad') : undefined : t('chatNeedSubject')} value={outline} onChange={(v) => { setOutline(v); setError(''); }}
-              options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['auto', t('chatAuto')], ['short', t('chatShort')], ['expert', t('chatExpert')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></section>
+              options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['auto', t('chatAuto')], ['short', t('chatShort')], ['expert', t('chatExpert')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></>}</section>
           {found > 0 && !busy && <p role="status" className="flex items-center gap-2 font-extrabold"><Icon name="check" size={20} />{t('foundSkills', { n: numberText(lang, found) })}</p>}
           {listed && !busy && <MapCheck list={parts.at(-1)!.children} subject={subject.trim() || (head.title ?? '')} goal={goal.trim()} lang={writes} weekly={perWeek} due={until} hours={hours} />}
-          {on && texts.length > 0 && <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t('consent', { name: service })}</label>}
+          {siteAi && texts.length > 0 && <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t('consent', { name: service })}</label>}
           {error && <p role="alert" className="text-warn">{error}{listed && ` ${t('listSafe', { n: numberText(lang, found) })}`}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {/* A finished list keeps all its layers as it is, so it comes before asking the AI to draw a new map from it. */}
-            {material && <button type={whole ? 'submit' : 'button'} className={`key ${on && !listed ? 'order-1' : 'go'}`} disabled={busy || langMissing} onClick={whole ? undefined : fromTopics}>{t(on ? 'createList' : 'createOutline')}</button>}
-            {on && !whole && <button className={`key ${listed ? '' : 'go'}`} disabled={busy || !subject.trim() || needsConsent || langMissing}>{busy ? t('creating') : t(listed ? 'createFresh' : 'createAi')}</button>}
+            {(material || way === 'prompt') && <button type={whole ? 'submit' : 'button'} className={`key ${siteAi && !listed ? 'order-1' : 'go'}`} disabled={busy || langMissing || !material} onClick={whole ? undefined : fromTopics}>{t(on || !material ? 'createList' : 'createOutline')}</button>}
+            {siteAi && <button className={`key ${listed ? '' : 'go'}`} disabled={busy || !subject.trim() || needsConsent || langMissing}>{busy ? t('creating') : t(listed ? 'createFresh' : 'createAi')}</button>}
             {!material && <button type="button" className="key" disabled={busy || !subject.trim() || langMissing} onClick={() => finish(createMap({ title: subject.trim(), levels, lang: writes, source: 'user', ...extra, ...times }, []))}>{t('createEmpty')}</button>}
           </div>
           {busy && <p role="status" className="text-muted">{t('creatingHint')}</p>}
-          {on ? <p className="text-sm text-muted">{t('consentNote', { name: service })}</p> : ai && <p className="rounded-2xl bg-raise p-4"><strong>{t('aiOffTitle')}.</strong> {t(door ? 'aiSignIn' : HOSTED ? 'aiHosted' : 'aiOffHint')}{HOSTED && <a className="key small mt-3 flex w-fit" href="#/settings">{t(door ? 'signIn' : 'keyAdd')}</a>}</p>}
+          {siteAi ? <p className="text-sm text-muted">{t('consentNote', { name: service })}</p> : ai && !on && way === 'site' && <p className="rounded-2xl bg-raise p-4"><strong>{t('aiOffTitle')}.</strong> {t(door ? 'aiSignIn' : HOSTED ? 'aiHosted' : 'aiOffHint')}{HOSTED && <a className="key small mt-3 flex w-fit" href="#/settings">{t(door ? 'signIn' : 'keyAdd')}</a>}</p>}
         </form>
         <section><h2 className="text-xl">{t('readyMaps')}</h2><p className="mb-4 text-sm text-muted">{t('readyMapsHint')}</p>
           <div className="flex flex-col gap-3">{LIBRARY.map((e, i) => <button key={e.id} type="button" data-hue={i} className="flex items-center gap-4 rounded-2xl bg-(--hue) px-5 py-4 text-left text-lg font-extrabold text-(--face-ink) shadow-[0_5px_var(--deep)] transition active:translate-y-1 active:shadow-none" onClick={() => finish(fromLibrary(e.id, lang, extra))}>{name(e.title)}</button>)}</div></section>

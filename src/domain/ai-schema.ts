@@ -44,6 +44,11 @@ export const reviewAnswer = z.object({
   feedback: text(700),
   missing: some(text(160).refine(Boolean), 5).catch([]),
 });
+export const questionsAnswer = z.object({ questions: some(z.object({ skill: z.coerce.number().int().min(1), question: text(700).refine(Boolean) }), 10, 1) });
+const VERDICT = z.enum(['strong', 'ok', 'weak']);
+export const judgeAnswer = z.object({ summary: text(700).catch(''), results: some(z.object({ n: z.coerce.number().int().min(1), verdict: VERDICT, feedback: text(700) }), 10, 1) });
+export type QuestionsAnswer = z.infer<typeof questionsAnswer>;
+export type JudgeAnswer = z.infer<typeof judgeAnswer>;
 /** Numbered, so that a text the model left out does not shift the others. */
 export const translateAnswer = z.object({ texts: some(z.object({ n: z.coerce.number().int().min(1), text: text(1000).refine(Boolean) }), 100, 1) });
 export type MapAnswer = z.infer<typeof mapAnswer>;
@@ -67,7 +72,10 @@ export const requests = {
   }),
   study: z.object({ lang, path: z.array(short).max(40), node: short, level: short, children: z.array(short).max(40).default([]) }),
   translate: z.object({ from: lang, to: lang, subject: short, texts: z.array(z.string().min(1).max(1000)).min(1).max(80) }),
+  /** An interview takes two requests, whatever its length: all questions at once, then all answers at once. `seed` keeps a second interview from being the stored first one. */
+  questions: z.object({ lang, map: short, goal: z.string().max(1000).default(''), skills: z.array(short).min(1).max(40), count: z.number().int().min(1).max(8), avoid: z.array(z.string().max(700)).max(24).default([]), seed: z.number().int().min(0).default(0) }),
+  judge: z.object({ lang, map: short, goal: z.string().max(1000).default(''), items: z.array(z.object({ skill: short, question: z.string().min(1).max(700), answer: z.string().max(4000) })).min(1).max(8) }),
   review: z.object({ lang, node: short, task: z.string().max(1500), criteria: z.array(short).max(8), answer: z.string().trim().min(1).max(12_000) }),
 } as const;
 export type AiTask = keyof typeof requests;
-export const answers = { map: mapAnswer, expand: expandAnswer, study: studyAnswer, review: reviewAnswer, translate: translateAnswer } as const;
+export const answers = { map: mapAnswer, expand: expandAnswer, study: studyAnswer, review: reviewAnswer, translate: translateAnswer, questions: questionsAnswer, judge: judgeAnswer } as const;

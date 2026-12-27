@@ -1,4 +1,5 @@
 import { answers, requests, type AiTask } from '../domain/ai-schema.ts';
+import { extractJson } from '../domain/json.ts';
 import { prompts } from './prompts.ts';
 import { ProviderError, providers, route, type Env, type Provider, type Step } from './providers.ts';
 
@@ -9,7 +10,7 @@ const ALONE: Pace = { perMinute: 15, total: 110_000, hurry: 1 };
 /** The public site answers many people at once, and its host stops every request after 60 seconds. */
 export const SHARED: Pace = { perMinute: 60, total: 50_000, hurry: 0.65 };
 /** Silence after which a second model is asked as well, then another every ten seconds. Measured: a map takes about 27 seconds, the rest one to five. */
-const PATIENCE: Record<AiTask, number> = { map: 32_000, expand: 12_000, study: 12_000, review: 15_000, translate: 15_000 };
+const PATIENCE: Record<AiTask, number> = { map: 32_000, expand: 12_000, study: 12_000, review: 15_000, translate: 15_000, questions: 15_000, judge: 18_000 };
 
 /** Remembers which models are out of quota or gone, so that nobody waits for an answer that cannot come. */
 function rests() {
@@ -27,12 +28,7 @@ function rests() {
   };
 }
 
-/** Models wrap JSON in prose or code fences now and then. */
-export function extractJson(raw: string): unknown {
-  const start = raw.indexOf('{'), end = raw.lastIndexOf('}');
-  if (start < 0 || end <= start) return undefined;
-  try { return JSON.parse(raw.slice(start, end + 1)); } catch { return undefined; }
-}
+export { extractJson };
 
 /** Works in a signal that also ends by itself. Safari before 17.4 cannot join two signals. */
 function limited(over: AbortSignal, ms: number): AbortSignal {

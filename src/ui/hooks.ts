@@ -1,3 +1,4 @@
+import type { StudyAnswer } from '../domain/ai-schema.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { evaluate, type MapEval } from '../domain/progress.ts';
@@ -37,8 +38,12 @@ export function useAssist(map: SkillMap) {
     lang, map: name(map.title), goal: map.goal ?? '', path: path(n), node: name(n.title), level: n.level, levels: map.levels.map((l) => tx(l, lang)),
     siblings: n.parentId ? childrenOf(map, n.parentId).filter((s) => s.id !== n.id).map((s) => name(s.title)).slice(0, 60) : [], existing: childrenOf(map, n.id).map((s) => name(s.title)).slice(0, 60), elsewhere: elsewhere(n), deeper: !!n.leaf,
   });
+  const learn = (n: SkillNode, r: StudyAnswer) => {
+    const put = (x: string) => (n.source === 'library' ? { [lang]: x } : inLang(map, lang, x));
+    useStore.getState().patchNode(map.id, n.id, { summary: put(r.summary), objectives: r.objectives.map(put), practices: [...(n.practices ?? []), ...r.practices.map((p, i) => ({ title: put(p.title), detail: put(p.detail), criteria: p.criteria.map(put), id: `${n.id}-ai${i}` }))] });
+  };
   return {
-    put, name, context,
+    put, name, context, learn,
     on: !!providers?.length, providers: providers ?? [], checking: providers === undefined, busy, problem, clear: () => setProblem(undefined),
     grow: (n: SkillNode) => run('grow', n, async () => {
       const r = await ask('expand', context(n));
@@ -47,8 +52,7 @@ export function useAssist(map: SkillMap) {
     }),
     study: (n: SkillNode) => run('study', n, async () => {
       const r = await ask('study', { lang, path: path(n), node: name(n.title), level: tx(map.levels[n.level], lang), children: childrenOf(map, n.id).map((c) => name(c.title)).slice(0, 40) });
-      const put = (x: string) => (n.source === 'library' ? { [lang]: x } : inLang(map, lang, x));
-      useStore.getState().patchNode(map.id, n.id, { summary: put(r.summary), objectives: r.objectives.map(put), practices: [...(n.practices ?? []), ...r.practices.map((p, i) => ({ title: put(p.title), detail: put(p.detail), criteria: p.criteria.map(put), id: `${n.id}-ai${i}` }))] });
+      learn(n, r);
     }),
   };
 }

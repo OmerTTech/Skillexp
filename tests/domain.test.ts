@@ -278,7 +278,8 @@ describe('layout', () => {
     // The best of three: other programs on the computer must not decide the result.
     const best = Math.min(...[1, 2, 3].map(() => { const tree = grow(4), t = performance.now(); expect(layout(tree, 'radial').size).toBe(11_111); return performance.now() - t; }));
     expect(best).toBeLessThan(1500);
-  });
+    // Three runs on a busy computer take longer than the usual five seconds; the limit above is what counts.
+  }, 20_000);
 });
 
 describe('syllabus outline', () => {
