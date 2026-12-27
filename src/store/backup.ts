@@ -19,7 +19,7 @@ const map = z.object({
 });
 const progress = z.object({
   learned: z.number().min(0).max(100), startedAt: z.number().optional(), practicedAt: z.number().optional(), completedAt: z.number().optional(), known: z.boolean().optional(),
-  reviews: z.number().min(0), reviewedAt: z.number().optional(), selfLevel: z.number().optional(), note: z.string().optional(),
+  reviews: z.number().min(0), reviewedAt: z.number().optional(), weakAt: z.number().optional(), time: z.record(z.iso.date(), z.number().min(0).max(1440)).optional(), selfLevel: z.number().optional(), note: z.string().optional(),
   evidence: z.array(z.object({ id: z.string(), kind: z.enum(['project', 'exam', 'certificate', 'link', 'experience']), text: z.string(), url: z.string().optional(), at: z.number() })),
 });
 const event = z.object({

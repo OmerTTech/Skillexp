@@ -195,14 +195,14 @@ export function parseLevels(input: string): Text[] {
 }
 
 export function createMap(input: {
-  title: Text; levels: Text[]; lang: MapLang; source: Source; domain?: Domain_; goal?: string; known?: string; weeklyHours?: number; langs?: Lang[]; keep?: Lang[];
+  title: Text; levels: Text[]; lang: MapLang; source: Source; domain?: Domain_; goal?: string; known?: string; weeklyHours?: number; due?: string; langs?: Lang[]; keep?: Lang[];
 }, proposals: Proposal[]): SkillMap {
   const now = Date.now();
   const rootId = newId();
-  const { title, levels, lang, source, domain = 'general', goal, known, weeklyHours, langs, keep } = input;
+  const { title, levels, lang, source, domain = 'general', goal, known, weeklyHours, due, langs, keep } = input;
   const map: SkillMap = {
     id: newId('m'), title, domain, levels: levels.length ? levels : LEVEL_SETS.general, rootId, lang, source,
-    ...(goal ? { goal } : {}), ...(known ? { known } : {}), ...(weeklyHours ? { weeklyHours } : {}), ...(langs?.length ? { langs } : {}), ...(keep?.length ? { keep } : {}),
+    ...(goal ? { goal } : {}), ...(known ? { known } : {}), ...(weeklyHours ? { weeklyHours } : {}), ...(due ? { due } : {}), ...(langs?.length ? { langs } : {}), ...(keep?.length ? { keep } : {}),
     createdAt: now, updatedAt: now, version: 1,
     nodes: { [rootId]: { id: rootId, parentId: null, title, tier: 'core', level: 0, hours: [1, 1], prereqs: [], order: 0, source } },
   };

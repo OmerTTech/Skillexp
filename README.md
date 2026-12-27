@@ -40,13 +40,13 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Your course files</b><br>PDF, DOCX and TXT are read inside the browser.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT, no key</b><br>Copy the ready prompt, paste the answer back. Up to 1000 skills with goals and tasks.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>AI prompt, no key</b><br>Copy the ready prompt, paste the answer back. Up to 1000 skills with goals and tasks.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Keyboard</b><br>Every button of the selected skill has a key.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Phone and offline</b><br>Install it like an app. After the first visit it also works without internet.</td>
   </tr>
 </table>
 
-### <img src="docs/images/icons/chat.svg" height="24" alt=""> Draw a map with ChatGPT
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> Draw a map with an AI prompt
 
 <p align="center"><img src="docs/images/en/chatgpt.png" width="88%" alt="The three ChatGPT steps on the New map page"></p>
 
@@ -54,7 +54,15 @@ Name a subject or upload your course file. Skillexp draws a map whose branches u
 2. Press <b>Copy the prompt</b> and paste it into ChatGPT, Gemini or Claude. The whole map comes in one answer, a very large one as a file.
 3. Paste the whole answer back. Levels, hours, order, goals and tasks all arrive on the map.
 
-The same works for one skill: select it and press <b>With ChatGPT</b> to give it new branches. For the whole map, press the last level, <b>Expert</b>, and then <b>Deepen to expert level</b>. No key, and none of the site’s AI limit is used.
+The same works for one skill: select it and press <b>With an AI prompt</b> to give it new branches. For the whole map, press the last level, <b>Expert</b>, and then <b>Deepen to expert level</b>. No key, and none of the site’s AI limit is used.
+
+The answer is measured before it becomes a map: do levels and hours follow a pattern, is the learning order missing, do the core skills fit into your time, does anything repeat? If so, press <b>Copy the repair prompt</b> and paste it into the same chat.
+
+### <img src="docs/images/icons/streak.svg" height="24" alt=""> Study with a plan
+
+- <b>Plan for this week.</b> Say how many hours you have, and Today shows the skills that fit.
+- <b>Study timer.</b> Press <b>Start timer</b> on a skill. Growth compares the estimate with your real time.
+- <b>Interview.</b> A chat assistant asks real interview questions about the skills you finished. Weak ones go to your reviews.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> A closer look
 
@@ -195,13 +203,13 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Dərs faylların</b><br>PDF, DOCX və TXT brauzerin daxilində oxunur.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT ilə, açarsız</b><br>Hazır sorğunu kopyala, cavabı geri yapışdır. Məqsədləri və tapşırıqları olan 1000-ə qədər bacarıq.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>AI prompt ilə, açarsız</b><br>Hazır sorğunu kopyala, cavabı geri yapışdır. Məqsədləri və tapşırıqları olan 1000-ə qədər bacarıq.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Klaviatura</b><br>Seçilmiş bacarığın hər düyməsinin öz tuşu var.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Telefon və oflayn</b><br>Tətbiq kimi quraşdır. İlk girişdən sonra internetsiz də işləyir.</td>
   </tr>
 </table>
 
-### <img src="docs/images/icons/chat.svg" height="24" alt=""> ChatGPT ilə xəritə çıxar
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> AI prompt ilə xəritə çıxar
 
 <p align="center"><img src="docs/images/az/chatgpt.png" width="88%" alt="Yeni xəritə səhifəsində ChatGPT-nin üç addımı"></p>
 
@@ -209,7 +217,15 @@ Mövzunu yaz və ya dərs faylını yüklə. Skillexp yaxınlaşdıqca budaqlar�
 2. <b>Sorğunu kopyala</b> düyməsini bas və sorğunu ChatGPT, Gemini və ya Claude-a yapışdır. Bütün xəritə bir cavabda gəlir, çox böyük xəritə fayl kimi.
 3. Cavabın hamısını geri yapışdır. Səviyyələr, saatlar, ardıcıllıq, məqsədlər və tapşırıqlar xəritəyə düşür.
 
-Bir bacarıq üçün də belədir: onu seç və <b>ChatGPT ilə</b> düyməsini bas, yeni budaqları olsun. Bütün xəritə üçün sonuncu səviyyəni, <b>Ekspert</b>i seç və <b>Ekspert səviyyəsinədək dərinləşdir</b> düyməsini bas. Açar lazım deyil, saytın süni intellekt limitinə də toxunmur.
+Bir bacarıq üçün də belədir: onu seç və <b>AI prompt ilə</b> düyməsini bas, yeni budaqları olsun. Bütün xəritə üçün sonuncu səviyyəni, <b>Ekspert</b>i seç və <b>Ekspert səviyyəsinədək dərinləşdir</b> düyməsini bas. Açar lazım deyil, saytın süni intellekt limitinə də toxunmur.
+
+Cavab xəritəyə çevrilməzdən əvvəl yoxlanılır: səviyyələr və saatlar qəliblə yazılıbmı, öyrənmə sırası varmı, vacib bacarıqlar vaxtına sığırmı, təkrar varmı? Problem varsa, <b>Düzəliş prompt-unu kopyala</b> düyməsini bas və həmin söhbətə yapışdır.
+
+### <img src="docs/images/icons/streak.svg" height="24" alt=""> Planla öyrən
+
+- <b>Bu həftənin planı.</b> Neçə saatın olduğunu de, “Bu gün” səhifəsi ona sığan bacarıqları göstərsin.
+- <b>Vaxt sayğacı.</b> Bacarıqda <b>Vaxt tut</b> düyməsini bas. İnkişaf səhifəsi təxmini vaxtla gerçək vaxtını müqayisə edir.
+- <b>Müsahibə.</b> AI söhbəti bitirdiyin bacarıqlardan real müsahibə sualları verir. Zəif çıxanlar təkrar siyahına düşür.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yaxından bax
 
@@ -350,13 +366,13 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
     <td width="33%" valign="top"><img src="docs/images/icons/file.svg" width="44" alt=""><br><b>Ders dosyaların</b><br>PDF, DOCX ve TXT tarayıcının içinde okunur.</td>
   </tr>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>ChatGPT ile, anahtarsız</b><br>Hazır istemi kopyala, cevabı geri yapıştır. Hedefleri ve görevleriyle 1000 beceriye kadar.</td>
+    <td width="33%" valign="top"><img src="docs/images/icons/chat.svg" width="44" alt=""><br><b>AI prompt ile, anahtarsız</b><br>Hazır istemi kopyala, cevabı geri yapıştır. Hedefleri ve görevleriyle 1000 beceriye kadar.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/keys.svg" width="44" alt=""><br><b>Klavye</b><br>Seçili becerinin her düğmesinin bir tuşu var.</td>
     <td width="33%" valign="top"><img src="docs/images/icons/phone.svg" width="44" alt=""><br><b>Telefon ve çevrimdışı</b><br>Uygulama gibi kur. İlk girişten sonra internetsiz de çalışır.</td>
   </tr>
 </table>
 
-### <img src="docs/images/icons/chat.svg" height="24" alt=""> ChatGPT ile harita çıkar
+### <img src="docs/images/icons/chat.svg" height="24" alt=""> AI prompt ile harita çıkar
 
 <p align="center"><img src="docs/images/tr/chatgpt.png" width="88%" alt="Yeni harita sayfasındaki üç ChatGPT adımı"></p>
 
@@ -364,7 +380,15 @@ Bir konu yaz ya da ders dosyanı yükle. Skillexp, yaklaştıkça dalları açı
 2. <b>İstemi kopyala</b> düğmesine bas ve ChatGPT, Gemini veya Claude’a yapıştır. Bütün harita tek cevapta gelir, çok büyük harita dosya olarak.
 3. Cevabın tamamını geri yapıştır. Seviyeler, saatler, sıra, hedefler ve görevler haritaya gelir.
 
-Tek bir beceri için de böyledir: onu seç ve <b>ChatGPT ile</b> düğmesine bas, yeni dalları olsun. Bütün harita için son seviyeyi, <b>Uzman</b>ı seç ve <b>Uzman seviyesine kadar derinleştir</b> düğmesine bas. Anahtar gerekmez, sitenin AI limitine de dokunmaz.
+Tek bir beceri için de böyledir: onu seç ve <b>AI prompt ile</b> düğmesine bas, yeni dalları olsun. Bütün harita için son seviyeyi, <b>Uzman</b>ı seç ve <b>Uzman seviyesine kadar derinleştir</b> düğmesine bas. Anahtar gerekmez, sitenin AI limitine de dokunmaz.
+
+Cevap haritaya dönüşmeden önce ölçülür: seviyeler ve saatler kalıpla mı yazılmış, öğrenme sırası var mı, gerekli beceriler sürene sığıyor mu, tekrar var mı? Sorun varsa <b>Düzeltme prompt’unu kopyala</b> düğmesine bas ve aynı sohbete yapıştır.
+
+### <img src="docs/images/icons/streak.svg" height="24" alt=""> Planla öğren
+
+- <b>Bu haftanın planı.</b> Kaç saatin olduğunu söyle, “Bugün” sayfası ona sığan becerileri göstersin.
+- <b>Süre sayacı.</b> Beceride <b>Süre tut</b> düğmesine bas. Gelişim sayfası tahmini süreyle gerçek süreni karşılaştırır.
+- <b>Mülakat.</b> AI sohbeti bitirdiğin becerilerden gerçek mülakat soruları sorar. Zayıf çıkanlar tekrar listene düşer.
 
 ### <img src="docs/images/icons/map.svg" height="24" alt=""> Yakından bak
 

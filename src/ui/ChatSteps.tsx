@@ -17,7 +17,7 @@ const Step = ({ n, title, text, children }: { n: number; title: string; text: st
 );
 
 /** Copy the question, ask a chat such as ChatGPT, paste the answer. Costs none of the site's AI. `missing` says what has to be written before the question makes sense. */
-export function ChatSteps({ prompt, about, part, missing, options, value, onChange }: { prompt: () => string; about: string; part?: { n: number; all: number } | undefined; missing?: string | undefined; options?: ReactNode; value: string; onChange(v: string): void }) {
+export function ChatSteps({ prompt, about, talk, part, missing, options, value, onChange }: { prompt: () => string; about: string; /** Other words for steps 2 and 3, when a conversation and not a map comes back. */ talk?: [string, string]; part?: { n: number; all: number } | undefined; missing?: string | undefined; options?: ReactNode; value: string; onChange(v: string): void }) {
   const { t, lang } = useT();
   const [copied, setCopied] = useState(false), [closed, setClosed] = useState<string>(), [file, setFile] = useState<string>(), [over, setOver] = useState(false), [broken, setBroken] = useState(false), input = useRef<HTMLInputElement>(null);
   // The clipboard is closed to pages opened over plain http, for example from a phone in the same Wi-Fi.
@@ -34,17 +34,17 @@ export function ChatSteps({ prompt, about, part, missing, options, value, onChan
         <button type="button" className="key small go" disabled={!!missing} onClick={() => void copy(prompt())}><Icon name={copied ? 'check' : 'file'} size={18} />{t(copied ? 'chatCopied' : 'chatCopy')}</button>
         {closed && <label className="mt-3 block text-sm">{t('chatManual')}<textarea readOnly rows={5} className="mt-2 font-mono" value={closed} onFocus={(e) => e.currentTarget.select()} /></label>}
       </Step>
-      <Step n={2} title={t('chatStep2')} text={t('chatStep2Hint')}>
+      <Step n={2} title={t('chatStep2')} text={talk?.[0] ?? t('chatStep2Hint')}>
         <div className="flex flex-wrap gap-2">{CHATS.map(([label, url]) => <a key={url} className="key small" href={url} target="_blank" rel="noreferrer">{label}</a>)}</div>
       </Step>
-      <Step n={3} title={t('chatStep3')} text={t('chatStep3Hint')}>
+      <Step n={3} title={t('chatStep3')} text={talk?.[1] ?? t('chatStep3Hint')}>
         <div className={`rounded-xl ${over ? 'outline-3 outline-offset-4 outline-accent' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setOver(false); void load(e.dataTransfer.files[0]); }}>
           {file ? <p className="flex items-center gap-3 rounded-xl bg-high px-4 py-2.5"><Icon name="file" size={18} /><strong className="min-w-0 flex-1 truncate">{file}</strong>
             <button type="button" className="key quiet" aria-label={`${t('remove')}: ${file}`} onClick={() => { setFile(undefined); onChange(''); }}><Icon name="close" size={18} /></button></p>
             : <textarea rows={6} className="font-mono" aria-label={t('chatStep3')} value={value} onChange={(e) => onChange(e.target.value)} />}
         </div>
         <input ref={input} type="file" accept=".txt,.md,.csv,text/plain" className="hidden" data-testid="answer-file" onChange={(e) => { const box = e.target; void load(box.files?.[0]).finally(() => { box.value = ''; }); }} />
-        <button type="button" className="key small mt-3" onClick={() => input.current?.click()}><Icon name="file" size={18} />{t('chatFile')}</button>
+        {!talk && <button type="button" className="key small mt-3" onClick={() => input.current?.click()}><Icon name="file" size={18} />{t('chatFile')}</button>}
         {broken && <p role="alert" className="mt-3 text-sm text-warn">{t('doc_broken')}</p>}
         {part && part.n < part.all * 0.9 && <p role="status" className="mt-3 text-sm font-bold">{t('chatPart', { n: numberText(lang, part.n), all: numberText(lang, part.all) })}</p>}
       </Step>

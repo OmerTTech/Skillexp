@@ -1,8 +1,10 @@
+import { minutesOf } from '../domain/week.ts';
+import { TimerKey } from './Timer.tsx';
 import { useState } from 'react';
 import { emptyProgress, LEVEL_PASS, type MapEval } from '../domain/progress.ts';
 import { ancestorsOf, childrenOf, descendantsOf, sameTitle } from '../domain/tree.ts';
 import type { EvidenceKind, SkillMap, SkillNode } from '../domain/types.ts';
-import { hoursText, percent, useT, type Key } from '../i18n/index.ts';
+import { hoursText, timeText, percent, useT, type Key } from '../i18n/index.ts';
 import { HOSTED, useAiDoor } from '../lib/api.ts';
 import { researchLinks } from '../lib/research.ts';
 import { go } from '../lib/route.ts';
@@ -29,7 +31,7 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
   const e = ev.nodes.get(node.id)!;
   const kids = childrenOf(map, node.id);
   const twins = sameTitle(map, node.id);
-  const done = !!p.completedAt, root = node.id === map.rootId;
+  const spent = minutesOf(p), done = !!p.completedAt, root = node.id === map.rootId;
   const waits = e.waitsLevel !== undefined ? e.waitsLevel : undefined;
   const growing = assist.busy?.task === 'grow' && assist.busy.id === node.id, studying = assist.busy?.task === 'study' && assist.busy.id === node.id;
   const open = kids.length ? descendantsOf(map, node.id).filter((n) => !s.progress[map.id]?.[n.id]?.completedAt).length : 0;
@@ -78,7 +80,8 @@ export function NodePanel({ map, ev, node, hue, assist, focusId, onFocus, onSele
       {node.summary && <p className="leading-relaxed">{name(node.summary)}</p>}
       {!!node.objectives?.length && <section><h3 className="mb-2">{t('objectives')}</h3><ul className="flex flex-col gap-1.5">{node.objectives.map((o, i) => <li key={i} className="flex gap-2.5"><span className="mt-2.5 size-2 shrink-0 rounded-full bg-(--hue)" />{name(o)}</li>)}</ul></section>}
       {assist.on && !node.objectives?.length && <button type="button" className="key small" disabled={!!assist.busy} onClick={() => void assist.study(node)}>{studying ? t('explaining') : t('explain')}</button>}
-      {!kids.length && !root && <p><span className="text-muted">{t('effort')}: </span><strong>{hoursText(t, node.hours)}</strong></p>}
+      {!kids.length && !root && <p><span className="text-muted">{t('effort')}: </span><strong>{hoursText(t, node.hours)}</strong>{spent > 0 && <><br /><span className="text-muted">{t('timeSpent')}: </span><strong>{timeText(t, spent)}</strong></>}</p>}
+      {!kids.length && !root && e.status !== 'locked' && <div className="-mt-2 empty:hidden"><TimerKey mapId={map.id} nodeId={node.id} /></div>}
 
       {twins.length > 0 && <section><h3 className="mb-2">{t('alsoIn')}</h3><div className="flex flex-wrap gap-2">{twins.map((x) => <button key={x.id} type="button" className="key small" onClick={() => onSelect(x.id)}>{ancestorsOf(map, x.id).slice(-1).map((a) => name(a.title))} › {name(x.title)}</button>)}</div></section>}
 

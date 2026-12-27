@@ -26,12 +26,12 @@ function Row({ map, hue }: { map: SkillMap; hue: number }) {
   const [ask, setAsk] = useState(false), [share, setShare] = useState(false);
   const total = Object.keys(map.nodes).length - 1, done = [...ev.nodes].filter(([id, e]) => id !== map.rootId && e.crowns > 0).length, pct = ev.nodes.get(map.rootId)!.pct;
   return (
-    <li data-hue={hue} className="sheet flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
-      <a href={href('map', map.id)} className="min-w-56 flex-1"><h2 className="text-2xl hover:underline">{name(map.title)}</h2><p className="text-muted">{t(`source_${map.source}`)}, {t('doneOf', { a: done, b: total })}</p>
+    <li data-hue={hue} className="sheet relative flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+      <a href={href('map', map.id)} className="min-w-56 flex-1"><h2 className="text-2xl hover:underline max-sm:pr-9">{name(map.title)}</h2><p className="text-muted">{t(`source_${map.source}`)}, {t('doneOf', { a: done, b: total })}</p>
         <div className="mt-3 flex items-center gap-3"><div className="flex-1"><Meter value={pct} label={t('progress')} fill="var(--hue)" /></div><strong>{percent(lang, pct)}</strong></div></a>
       <div className="flex flex-wrap gap-2"><button type="button" className="key small" onClick={() => go('path', map.id)}><Icon name="path" size={18} />{t('path')}</button><button type="button" className="key small" onClick={() => go('map', map.id)}><Icon name="map" size={18} />{t('map')}</button>
         <button type="button" className="key small" onClick={() => setShare(true)}><Icon name="share" size={18} />{t('share')}</button>
-        <button type="button" className="key quiet" aria-label={`${t('remove')}: ${name(map.title)}`} onClick={() => setAsk(true)}><Icon name="trash" size={20} /></button></div>
+        <button type="button" className="key quiet max-sm:absolute max-sm:right-2 max-sm:top-2" aria-label={`${t('remove')}: ${name(map.title)}`} onClick={() => setAsk(true)}><Icon name="trash" size={20} /></button></div>
       {share && <ShareDialog map={map} onClose={() => setShare(false)} />}
       {ask && <Dialog title={t('removeMapAsk', { name: name(map.title) })} onClose={() => setAsk(false)}><div className="flex gap-3"><button type="button" className="key" onClick={() => useStore.getState().removeMap(map.id)}>{t('remove')}</button><button type="button" className="key quiet" onClick={() => setAsk(false)}>{t('cancel')}</button></div></Dialog>}
     </li>

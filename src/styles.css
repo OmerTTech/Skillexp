@@ -113,6 +113,13 @@ aside .nav-item .tile { width: auto; height: calc(100% - 7px); max-height: 36px;
 
 /* Learning path */
 .stop { width: 78px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--hue); color: var(--face-ink); box-shadow: 0 8px var(--deep); transition: transform .08s, box-shadow .08s; font-weight: 900; }
+/* It holds skills of its own: a dashed ring around the button says so before anybody reads the words. */
+.stop.deep { position: relative; touch-action: manipulation; }
+.stop.deep::after { content: ''; position: absolute; inset: -9px -9px -17px; border: 3px dashed var(--accent); border-radius: 50%; pointer-events: none; }
+.stop.deep[aria-expanded='true']::after { border-style: solid; }
+.stop.inner { width: 64px; height: 58px; box-shadow: 0 6px var(--deep); }
+.stop.inner.locked { box-shadow: 0 6px var(--lock-deep); }
+.stop.inner.done { box-shadow: 0 6px var(--gold-deep); }
 .stop:active { transform: translateY(6px); box-shadow: 0 2px var(--deep); }
 .stop.locked { background: var(--lock); color: var(--lock-ink); box-shadow: 0 8px var(--lock-deep); }
 .stop.done { background: var(--gold); color: #3a2a02; box-shadow: 0 8px var(--gold-deep); }

@@ -1,9 +1,11 @@
+import { timed } from '../domain/week.ts';
+import { InterviewKey } from './Interview.tsx';
 import { useMemo, useState, type ReactNode } from 'react';
 import { badges, levelOf, levelStart, totalXp, xpByDay } from '../domain/game.ts';
 import { confidenceOf, remainingHours } from '../domain/progress.ts';
 import { childrenOf } from '../domain/tree.ts';
 import type { SkillMap, Status } from '../domain/types.ts';
-import { dateText, numberText, percent, useT, type Key } from '../i18n/index.ts';
+import { dateText, numberText, timeText, percent, useT, type Key } from '../i18n/index.ts';
 import { href } from '../lib/route.ts';
 import { isCorrection } from '../store/merge.ts';
 import { useStore } from '../store/store.ts';
@@ -34,7 +36,9 @@ function Wheel({ items, center }: { items: { id: string; name: string; pct: numb
   const [hot, setHot] = useState<string>();
   const n = items.length, R0 = 36, R1 = 132, gap = n > 1 ? 0.035 : 0;
   const h = items.find((i) => i.id === hot);
-  return (
+  // Too many names run into each other: then the slices carry numbers and the names stand below.
+  const many = n > 8;
+  return (<>
     <svg viewBox="-235 -172 470 344" className="w-full" role="group">
       {[25, 50, 75, 100].map((v) => <circle key={v} r={R0 + ((R1 - R0) * v) / 100} fill="none" stroke="var(--line)" strokeWidth={1} />)}
       {items.map((it, i) => {
@@ -43,11 +47,14 @@ function Wheel({ items, center }: { items: { id: string; name: string; pct: numb
         return <a key={it.id} href={it.url} data-hue={it.hue} aria-label={`${it.name} ${it.pct}%`} onPointerEnter={() => setHot(it.id)} onPointerLeave={() => setHot(undefined)} onFocus={() => setHot(it.id)} onBlur={() => setHot(undefined)}>
           <path d={wedge(R0, R1, a0, a1)} fill={hot === it.id ? 'var(--high)' : 'transparent'} />
           {it.pct > 0 && <path d={wedge(R0, R0 + ((R1 - R0) * it.pct) / 100, a0, a1)} fill="var(--hue)" />}
-          <text x={lx} y={ly + 4 + (anchor === 'middle' ? (ly > 0 ? 8 : -4) : 0)} textAnchor={anchor} fontSize={12.5} fontWeight={800} fill="var(--ink)">{it.name.length > 14 ? `${it.name.slice(0, 12).trimEnd()}…` : it.name}</text></a>;
+          <text x={lx} y={ly + 4 + (anchor === 'middle' ? (ly > 0 ? 8 : -4) : 0)} textAnchor={anchor} fontSize={12.5} fontWeight={800} fill="var(--ink)">{many ? i + 1 : it.name.length > 14 ? `${it.name.slice(0, 12).trimEnd()}…` : it.name}</text></a>;
       })}
       <text textAnchor="middle" y={7} fontSize={19} fontWeight={900} fill="var(--ink)">{percent(lang, h?.pct ?? center)}</text>
     </svg>
-  );
+    {many && <ol className="mt-4 grid gap-x-5 gap-y-1 sm:grid-cols-2">{items.map((it, i) => <li key={it.id} data-hue={it.hue}>
+      <a href={it.url} className={`flex items-baseline gap-2 rounded-lg px-2 py-1 text-sm font-bold ${hot === it.id ? 'bg-high' : 'hover:bg-high'}`} onPointerEnter={() => setHot(it.id)} onPointerLeave={() => setHot(undefined)}>
+        <span className="w-5 shrink-0 text-right tabular-nums text-(--hue)">{i + 1}</span><span className="min-w-0 flex-1">{it.name}</span><span className="tabular-nums text-muted">{percent(lang, it.pct)}</span></a></li>)}</ol>}
+  </>);
 }
 
 const STATUS: { s: Status; color: string; icon: IconName }[] = [
@@ -73,6 +80,7 @@ export function Growth({ map: first }: { map: SkillMap }) {
   const proven = done.length ? Math.round(done.reduce((s, p) => s + confidenceOf(p), 0) / done.length) : 0;
   const pct = ev.nodes.get(map.rootId)!.pct;
   const mix = STATUS.map((x) => ({ ...x, n: [...ev.nodes].filter(([n, e]) => n !== map.rootId && e.status === x.s).length }));
+  const real = timed(map, progress[map.id] ?? {});
   const total = mix.reduce((s, x) => s + x.n, 0);
   const left = remainingHours(map, ev), hours = map.weeklyHours ?? 5;
   const list = badges(Object.values(maps), progress, events, Object.keys(chests).length);
@@ -112,6 +120,9 @@ export function Growth({ map: first }: { map: SkillMap }) {
           <div className="mb-1.5 flex justify-between font-extrabold"><span>{t('learnedShare')}</span><span>{percent(lang, pct)}</span></div><Meter value={pct} label={t('learnedShare')} />
           <div className="mb-1.5 mt-5 flex justify-between font-extrabold"><span>{t('provenShare')}</span><span>{percent(lang, proven)}</span></div><Meter value={proven} label={t('provenShare')} fill="var(--gold)" />
           <p className="mt-4 text-sm text-muted">{t('provenHint')}</p></section>
+        <section className="sheet p-5 sm:p-6"><h2 className="mb-3 text-xl">{t('timedTitle')}</h2>
+          <p>{real.n ? t('timedText', { n: real.n, a: real.hours[0], b: real.hours[1], t: timeText(t, real.minutes) }) : t('timedNone')}</p></section>
+        <section className="sheet p-5 sm:p-6"><h2 className="mb-3 text-xl">{t('interview')}</h2><p className="mb-4">{t('interviewHint')}</p><InterviewKey key={map.id} map={map} /></section>
       </div>
 
       <Badges list={list} />

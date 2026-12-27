@@ -11,6 +11,7 @@ import { FriendsToday } from './FriendsToday.tsx';
 import { useEval } from './hooks.ts';
 import { hueOf } from './MapView.tsx';
 import { StreakCard } from './Streak.tsx';
+import { WeekCard } from './WeekCard.tsx';
 
 export function Today({ map }: { map: SkillMap }) {
   const { t, name, lang } = useT();
@@ -56,6 +57,7 @@ export function Today({ map }: { map: SkillMap }) {
           <div className="my-3 flex items-center gap-3"><div className="flex-1"><Meter value={pct} label={t('progress')} /></div><strong>{percent(lang, pct)}</strong></div>
           <Due due={map.due} left={remainingHours(map, ev)} />{!map.due && pct < 100 && <a className="font-bold text-muted underline underline-offset-4 hover:text-ink" href={href('growth')}>{t('dueSet')}</a>}
           <div className="mt-4 flex flex-col gap-2.5"><a className="key go" href={href('path', map.id)}><Icon name="path" />{t('continuePath')}</a><a className="key" href={href('map', map.id)}><Icon name="map" />{t('openMap')}</a></div></section>
+        {pct < 100 && <WeekCard map={map} ev={ev} />}
         <section><div className="mb-3 flex items-baseline justify-between"><h2 className="text-lg">{t('lastWeek')}</h2><strong>{t('xpTotal', { n: weekXp })}</strong></div>
           <div className="flex h-24 items-end gap-2" role="img" aria-label={`${t('lastWeek')}: ${t('xpTotal', { n: weekXp })}`}>{week.map((d) => <span key={d.day.toDateString()} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5 text-xs font-bold text-muted" title={t('xpTotal', { n: d.xp })}><i className="block w-full max-w-7 rounded-t-md" style={{ height: `${Math.max(4, (d.xp / top) * 72)}px`, background: d.xp ? 'var(--go)' : 'var(--track)' }} />{dayText(lang, d.day)}</span>)}</div>
           <p className="mt-3 text-sm text-muted">{t('restNote')}</p></section>

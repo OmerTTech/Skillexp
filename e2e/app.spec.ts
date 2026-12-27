@@ -423,7 +423,7 @@ test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its b
   expect(await copied()).toContain('1000 skills and more');
   await page.getByLabel('Paste the answer here').fill('```\n@title: Chess\n@levels: Club | Master\n@plan: Openings 9 | Endgames 2 | total 11\n- Openings {1; 5-9; core}\n  > Starts a game with a plan.\n  - Italian Game {1; 2-3; core}\n    > Plays the main line.\n    + Names the ideas behind the first five moves\n    ! Ten games: play it as White => five moves from memory | no lost pawn\n```\n```\n- Endgames {2; 6-9; recommended; after: Openings}\n  - Rook endings {2; 3-4; core}\n```\nDONE');
   await expect(page.getByText('4 skills found')).toBeVisible();
-  await expect(page.getByText('ChatGPT planned 11 skills and 4 have arrived.')).toBeVisible();
+  await expect(page.getByText('The AI planned 11 skills and 4 have arrived.')).toBeVisible();
   await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
   await expect(page).toHaveURL(/#\/map/);
   await expect(page.getByRole('button', { name: 'Club' }).first()).toBeVisible();
@@ -434,7 +434,7 @@ test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its b
   const panel = page.locator('[data-panel]');
   await expect(panel.getByText('Names the ideas behind the first five moves')).toBeVisible();
   await expect(panel.getByText('Plays the main line')).toBeVisible();
-  await panel.getByRole('button', { name: 'With ChatGPT' }).click();
+  await panel.getByRole('button', { name: 'With an AI prompt' }).click();
   const box = page.getByRole('dialog');
   await box.getByRole('button', { name: 'Copy the prompt' }).click();
   expect(await copied()).toContain('Skill to open: Italian Game');
@@ -484,6 +484,145 @@ test('when AI fails, a pasted list is still there and becomes a map without it',
   await expect(page.getByRole('alert')).toContainText('The 6 skills of your list are still here');
   await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
   await expect(skill(page, 'Rhythm')).toBeVisible();
+});
+
+test('path: a stop with skills of its own opens them in place, and a second press goes into it @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Frontend development', exact: true }).click();
+  await expect(page.locator('[data-id]').first()).toBeVisible();
+  await page.goto('/#/path');
+  const deep = page.locator('.stop.deep').first();
+  await expect(deep).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.stop.inner')).toHaveCount(0);
+  await deep.click();
+  await expect(deep).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.stop.inner').first()).toBeVisible();
+  await page.waitForTimeout(600);
+  await deep.click();
+  await expect(page.locator('.stop.inner')).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await deep.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.stop.inner').first()).toBeVisible();
+  await page.waitForTimeout(600);
+  // The panel comes by its own link. Escape closes it first, then the opened skills.
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Make a learning path/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.stop.inner')).toHaveCount(0);
+  await page.waitForTimeout(600);
+  const before = page.url();
+  await deep.dblclick();
+  await expect.poll(() => page.url()).not.toBe(before);
+  await expect(page.locator('.stop').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('path: a long path opens where the person stopped @phone', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Frontend development', exact: true }).click();
+  await expect(page.locator('[data-id]').first()).toBeVisible();
+  // Each round finishes everything on the way to the next open step.
+  for (let i = 0; i < 6; i++) {
+    await page.goto('/#/');
+    await expect(page.locator('.stop')).toHaveCount(0);
+    await page.goto('/#/path');
+    const now = page.locator('[data-now] .stop').first();
+    await expect(now).toBeInViewport();
+    const label = await now.getAttribute('aria-label');
+    await now.click();
+    const practice = page.getByRole('dialog'), details = page.getByRole('button', { name: 'Details', exact: true });
+    if (await practice.isVisible()) break;
+    if (await details.isVisible()) await details.click();
+    await page.keyboard.press('k');
+    await page.waitForTimeout(200);
+    if (await practice.isVisible()) await page.keyboard.press('2');
+    await expect(page.locator('[data-now] .stop').first()).not.toHaveAttribute('aria-label', label!);
+    await page.keyboard.press('Escape');
+  }
+  await page.goto('/#/');
+  await expect(page.locator('.stop')).toHaveCount(0);
+  await page.goto('/#/path');
+  await expect(page.locator('[data-now] .stop').first()).toBeInViewport();
+  expect(await page.locator('[data-now]').first().evaluate((e) => e.closest('.overflow-y-auto')!.scrollTop)).toBeGreaterThan(0);
+});
+
+test('map check: a hasty answer is named as such, and the repair prompt can be copied @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.goto('/#/new');
+  await page.reload();
+  const hours = ['1-3', '2-4', '3-6', '4-8', '6-12'];
+  const text = `@title: Backend\n${Array.from({ length: 9 }, (_, b) => `- Branch ${b} {1; 18-30; core}\n${[0, 0, 1, 1, 2, 3, 4].map((l, i) => `  - Skill ${b}.${i} {${l + 1}; ${hours[l]}; core}`).join('\n')}`).join('\n')}`;
+  await page.getByLabel('Hours per week (optional)').fill('2');
+  const day = new Date(Date.now() + 70 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel('Target date (optional)').fill(day);
+  await page.getByLabel('Paste the answer here').fill(text);
+  const check = page.getByTestId('map-check');
+  await expect(check).toContainText('Levels and hours follow a pattern');
+  await expect(check).toContainText('only 0 of 72');
+  await expect(check).toContainText('and you have 20');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (x: string) => { (window as unknown as { got: string }).got = x; return Promise.resolve(); } } }); });
+  await check.getByRole('button', { name: 'Copy the repair prompt' }).click();
+  expect(await page.evaluate(() => (window as unknown as { got: string }).got)).toContain('0 of 72 skills');
+  if (process.env.SHOT) await check.screenshot({ path: `${process.env.SHOT}/check-${test.info().project.name}.png` });
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(skill(page, 'Branch 0')).toBeVisible();
+  // The hours given above are already the plan of the week.
+  await page.goto('/#/');
+  await expect(page.getByTestId('week')).toContainText('2 hours a week');
+  expect(errors).toEqual([]);
+});
+
+test('week plan, study timer and interview work together @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.getByRole('button', { name: 'Guitar', exact: true }).click();
+  await expect(page.locator('[data-id]').first()).toBeVisible();
+  await page.goto('/#/');
+  const week = page.getByTestId('week');
+  await week.getByRole('button', { name: '5 h', exact: true }).click();
+  await expect(week).toContainText('5 hours a week');
+  await expect(week.locator('li').first()).toBeVisible();
+
+  // The timer starts in the panel, stays on every page and survives a reload.
+  await page.goto('/#/path');
+  const first = page.locator('.stop:not(.deep)').first(), name = (await first.getAttribute('aria-label'))!.split(',')[0]!;
+  await first.click();
+  await page.getByRole('button', { name: 'Start timer' }).click();
+  const timer = page.getByTestId('timer').locator('visible=true');
+  await expect(timer).toContainText(name);
+  await page.evaluate(() => { const k = 'skillexp.timer', r = JSON.parse(localStorage.getItem(k)!) as { at: number }; localStorage.setItem(k, JSON.stringify({ ...r, at: r.at - 40 * 60_000 })); });
+  await page.reload();
+  await expect(timer).toContainText(/40:\d\d/);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/timer-${test.info().project.name}.png` });
+  await timer.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByText('40 minutes saved')).toBeVisible();
+  await expect(timer).toHaveCount(0);
+
+  // Three finished skills are enough for an interview.
+  for (let i = 0; i < 3; i++) {
+    await page.goto('/#/');
+    await expect(page.locator('.stop')).toHaveCount(0);
+    await page.goto('/#/path');
+    await page.locator('.stop:not(.done):not(.locked):not(.deep)').first().click();
+    await page.keyboard.press('c');
+    await expect(page.locator('.stop.done')).toHaveCount(i + 1);
+  }
+  await page.goto('/#/');
+  await expect(week).toContainText('40 min');
+  await expect(week).toContainText('The plan for this week is done');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/week-${test.info().project.name}.png`, fullPage: true });
+  await page.goto('/#/growth');
+  await expect(page.getByText(/Finished skills with measured time: 1/)).toBeVisible();
+  await page.getByRole('button', { name: 'Start an interview' }).click();
+  await page.getByLabel('Paste the answer here').fill(`You did well.\n- ${name} {weak}`);
+  await expect(page.getByRole('dialog').getByRole('status')).toContainText(name);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/interview-${test.info().project.name}.png` });
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Interview saved, to review: 1')).toBeVisible();
+  await page.goto('/#/');
+  await expect(page.getByText('Time to review').first()).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test('a map of 800 skills opens quickly', async ({ page }) => {

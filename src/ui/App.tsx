@@ -4,6 +4,7 @@ import { levelOf, totalXp } from '../domain/game.ts';
 import { numberText, useT } from '../i18n/index.ts';
 import { href, useRoute, type Page } from '../lib/route.ts';
 import { useStore } from '../store/store.ts';
+import { TimerBar } from './Timer.tsx';
 import { ACCOUNTS, signOut, useAccount } from '../sync/account.ts';
 import { Account } from './Account.tsx';
 import { useWaiting } from '../sync/friends.ts';
@@ -108,6 +109,7 @@ export function App() {
         <nav aria-label={t('mainMenu')} className="flex flex-col">{GROUPS.map(([title, pages]) => <div key={title} role="group" aria-labelledby={`menu-${title}`} className="flex flex-col gap-0.5 short:gap-0">
           <p id={`menu-${title}`} className="mt-3 px-2.5 pb-0.5 text-[13px] font-bold text-muted short:sr-only">{t(title)}</p>{pages.map(item)}</div>)}</nav>
         <a className="key go mt-3 short:mt-1.5 short:min-h-9 short:shrink-0 short:py-1" href={href('new')}><Icon name="plus" />{t('newMap')}</a>
+        <TimerBar />
         <div className="mt-auto pt-3 short:pt-1.5">
           <div className="rounded-2xl bg-raise p-1.5 short:p-1">{guest && <div className="mb-1 grid">{enter}</div>}
             <a href={href('growth')} aria-label={summary} className="block rounded-xl px-1.5 pb-2 pt-1 hover:bg-high short:pb-1">
@@ -120,6 +122,7 @@ export function App() {
       </aside>
       <Update /><FirstLanguage />
       <main className={`relative min-h-0 min-w-0 flex-1 ${route.page === 'map' && map && hasMaps ? 'overflow-hidden' : route.page === 'path' && map && hasMaps ? '' : 'overflow-y-auto'}`}><Suspense fallback={<p className="p-10 text-muted">{t('loading')}</p>}><Safe key={route.page} fallback={crash}>{page}</Safe></Suspense></main>
+      <div className="wide:hidden"><TimerBar /></div>
       <nav aria-label={t('mainMenu')} className="grid grid-cols-6 border-t-2 border-line bg-bg pb-[env(safe-area-inset-bottom)] wide:hidden">{SHORT.map((p) => <a key={p} className="tab" data-hue={HUE[p]} href={link(p)} aria-current={route.page === p ? 'page' : undefined}><span className="relative tile"><Icon name={p} />{p === 'friends' && dot && <span className="absolute -right-3 -top-1.5">{dot}</span>}</span><span className="max-w-full truncate px-0.5">{t(p)}</span></a>)}
         <button type="button" className="tab" aria-current={REST.includes(route.page as Entry) ? 'page' : undefined} data-hue={-1} onClick={() => setMore(true)}><span className="tile"><Icon name="more" /></span><span className="max-w-full truncate px-0.5">{t('more')}</span></button></nav>
       {more && <Dialog title={t('mainMenu')} onClose={() => setMore(false)}><nav className="flex flex-col gap-1" onClick={() => setMore(false)}>{REST.map(item)}{member && <button type="button" className="nav-item" data-hue={5} onClick={() => setDoor('out')}><span className="tile"><Icon name="leave" size={20} /></span>{t('signOut')}</button>}<a className="key go mt-3" href={href('new')}><Icon name="plus" />{t('newMap')}</a></nav></Dialog>}
@@ -150,7 +153,7 @@ function ToastBar() {
   return (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-14 z-40 flex justify-center px-4 wide:bottom-6 wide:top-auto">
       {toast && <div key={toast.id} className="rise pointer-events-auto flex items-center gap-4 rounded-2xl bg-ink py-2.5 pl-5 pr-3 font-extrabold text-bg shadow-xl">
-        <span>{t(`t_${toast.kind}`, { n: toast.count ?? 0 })}{!!toast.xp && <span className="ml-3 rounded-lg bg-gold px-2 py-0.5 text-[#2f2203]">+{toast.xp} XP</span>}</span>
+        <span>{t(`t_${toast.kind}`, { n: toast.count ?? 0 })}{!!toast.xp && <span className="ml-3 inline-block whitespace-nowrap rounded-lg bg-gold px-2 py-0.5 text-[#2f2203]">+{toast.xp} XP</span>}</span>
         {(toast.undo || toast.redo) && <button type="button" className="rounded-xl px-3 py-1.5 underline underline-offset-4 hover:opacity-75" onClick={() => { const s = useStore.getState(); if (toast.redo) s.redo(); else s.undo(); }}>{t(toast.redo ? 'redo' : 'undo')}</button>}</div>}
     </div>
   );

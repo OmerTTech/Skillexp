@@ -77,6 +77,10 @@ export interface NodeProgress {
   known?: boolean;
   reviews: number;
   reviewedAt?: number;
+  /** An interview found it weak: due for review until the next one. */
+  weakAt?: number;
+  /** Minutes measured with the study timer, by day (YYYY-MM-DD in local time). */
+  time?: Record<string, number>;
   selfLevel?: number;
   note?: string;
   evidence: Evidence[];

@@ -22,6 +22,8 @@ export function useT() {
 export type T = ReturnType<typeof useT>['t'];
 /** Percent signs go before the number in Turkish and after it elsewhere. */
 export const percent = (lang: Lang, n: number) => (lang === 'tr' ? `%${n}` : `${n}%`);
+/** Measured minutes, as people say them. */
+export const timeText = (t: T, min: number) => (min < 60 ? t('minutesOnly', { n: min }) : t('hoursMinutes', { h: Math.floor(min / 60), m: min % 60 }));
 export const hoursText = (t: T, [a, b]: [number, number]) => (a === b ? t('hoursOne', { a }) : t('hours', { a, b }));
 
 // Browsers ship no Azerbaijani calendar names and fall back to "M12", so these are written out.

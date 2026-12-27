@@ -115,8 +115,11 @@ export function MapView({ map, nodeId }: { map: SkillMap; nodeId?: string | unde
   }, [query, map.nodes, name]);
   const crumbs = [...ancestorsOf(map, focusId), map.nodes[focusId]!];
   const trail = useRef<HTMLDivElement>(null), [sharing, setSharing] = useState(false);
-  // The end of the trail says where you are.
-  useEffect(() => { trail.current?.scrollTo({ left: 9999 }); }, [focusId]);
+  // The end of the trail says where you are, and a long name there is read from its first letter.
+  useEffect(() => {
+    const box = trail.current, here = box?.querySelector('[aria-current]');
+    if (box && here) { box.scrollTo({ left: 9999 }); const cut = box.getBoundingClientRect().left - here.getBoundingClientRect().left; if (cut > 0) box.scrollBy({ left: -cut - 14 }); }
+  }, [focusId]);
   const statusName = useCallback((s: Status) => t(`st_${s}`), [t]);
 
   return (

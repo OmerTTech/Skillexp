@@ -32,6 +32,7 @@ export interface MapEval {
 
 export const reviewDue = (p: NodeProgress | undefined, now: number): boolean => {
   if (!p?.completedAt) return false;
+  if ((p.weakAt ?? 0) >= Math.max(p.completedAt, p.reviewedAt ?? 0)) return true;
   const wait = REVIEW_DAYS[Math.min(p.reviews, REVIEW_DAYS.length - 1)]!;
   return now - Math.max(p.completedAt, p.reviewedAt ?? 0) > wait * DAY;
 };

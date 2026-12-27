@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { fromLibrary, LIBRARY } from '../data/library.ts';
-import { chatPrompt, type Size } from '../domain/chat-prompt.ts';
+import { chatPrompt, timeText as timeLine, type Size } from '../domain/chat-prompt.ts';
 import { parseOutline, readHead } from '../domain/outline.ts';
 import { createMap, LEVEL_SETS, parseLevels, tx, type Proposal } from '../domain/tree.ts';
 import { ALL_LANGS } from '../domain/languages.ts';
@@ -15,6 +15,9 @@ import { useStore } from '../store/store.ts';
 import { Choice, Field, Icon } from './bits.tsx';
 import { ChatSteps, count } from './ChatSteps.tsx';
 import { Flag } from './Lang.tsx';
+import { MapCheck } from './MapCheck.tsx';
+import { budget } from '../domain/quality.ts';
+import { dayKey } from '../domain/week.ts';
 
 type LevelMode = 'auto' | 'general' | 'cefr' | 'custom';
 interface Doc { id: number; name: string; text?: string; problem?: DocProblem }
@@ -28,7 +31,7 @@ const MORE = ['Русский', 'Deutsch', 'Français', 'Español', 'Italiano', 
 export function NewMap({ first }: { first: boolean }) {
   const { t, name, lang } = useT();
   const ai = useAi(), door = useAiDoor();
-  const [subject, setSubject] = useState(''), [goal, setGoal] = useState(''), [known, setKnown] = useState(''), [outline, setOutline] = useState('');
+  const [subject, setSubject] = useState(''), [goal, setGoal] = useState(''), [known, setKnown] = useState(''), [outline, setOutline] = useState(''), [weekly, setWeekly] = useState(''), [due, setDue] = useState('');
   const [size, setSize] = useState<Size>('auto'), head = useMemo(() => readHead(outline), [outline]);
   const [mode, setMode] = useState<LevelMode>('auto'), [custom, setCustom] = useState('');
   const [docs, setDocs] = useState<Doc[]>([]), [consent, setConsent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -42,7 +45,8 @@ export function NewMap({ first }: { first: boolean }) {
   // Any other language stands alone: the whole map is written in it and stays in it.
   const siteOne = ALL_LANGS.find((l) => LANGS[l].toLowerCase() === other?.trim().toLowerCase()), typed = otherLang.safeParse(other ?? ''), alone = siteOne ?? (typed.success ? typed.data : undefined);
   const langs = picked ?? [lang], writes: MapLang = alone ?? (langs.includes(lang) ? lang : langs[0]!), chosen = alone ? {} : picked ? { langs, ...(langs.includes(lang) ? {} : { keep: [lang] }) } : {};
-  const extra = { goal: goal.trim(), known: known.trim() };
+  const perWeek = Math.min(80, Math.max(0, Math.round(Number(weekly) || 0))) || undefined, until = /^\d{4}-\d\d-\d\d$/.test(due) ? due : undefined, hours = budget(perWeek, until);
+  const extra = { goal: goal.trim(), known: known.trim() }, times = { ...(perWeek ? { weeklyHours: perWeek } : {}), ...(until ? { due: until } : {}) };
   const pickLang = (l: Lang) => { if (other !== undefined || !on) { setOther(undefined); setPicked([l]); return; } const next = langs.includes(l) ? langs.filter((x) => x !== l) : ALL_LANGS.filter((x) => x === l || langs.includes(x)); if (next.length) setPicked(next); };
   const finish = (map: ReturnType<typeof createMap>) => { useStore.getState().addMap(map); keepStorage(); go('map', map.id); };
 
@@ -63,11 +67,11 @@ export function NewMap({ first }: { first: boolean }) {
     try {
       const share = consent ? texts : [];
       const r = await ask('map', { title: subject.trim(), ...extra, levels: levels.map((l) => tx(l, writes)), lang: writes, material: [...share, outline].filter((x) => x.trim()).join('\n\n---\n\n').slice(0, 200_000) });
-      finish(createMap({ title: r.title || subject.trim(), domain: r.domain, levels: levels.length ? levels : r.levels, lang: writes, source: share.length ? 'document' : 'ai', ...extra, ...chosen }, r.nodes));
+      finish(createMap({ title: r.title || subject.trim(), domain: r.domain, levels: levels.length ? levels : r.levels, lang: writes, source: share.length ? 'document' : 'ai', ...extra, ...times, ...chosen }, r.nodes));
     } catch (e) { setError(t(`ai_${problemOf(e)}`)); }
     setBusy(false);
   };
-  const request = () => chatPrompt({ subject: subject.trim() || (head.title ?? ''), ...extra, levels: levels.map((l) => tx(l, writes)), lang: writes, size });
+  const request = () => chatPrompt({ subject: subject.trim() || (head.title ?? ''), ...extra, levels: levels.map((l) => tx(l, writes)), lang: writes, size, time: timeLine(perWeek, until, hours) });
   const parts = useMemo(() => [...docs.map((d) => ({ title: d.name.replace(/\.[^.]+$/, ''), text: d.text ?? '' })), { title: t('outline'), text: outline }]
     .map((x) => ({ title: x.title, children: read(x.text) })).filter((p) => p.children.length), [docs, outline, t]);
   const found = useMemo(() => parts.reduce((s, p) => s + count(p.children), 0), [parts]);
@@ -76,7 +80,7 @@ export function NewMap({ first }: { first: boolean }) {
     if (!parts.length) { setError(t('noStructure')); return; }
     // Several files stay separate branches; one file is the map itself.
     const list = parts.length === 1 ? parts[0]!.children : parts;
-    try { finish(createMap({ title: subject.trim() || head.title || t('newMap'), levels: levels.length ? levels : head.levels ?? [], lang: writes, source: texts.length ? 'document' : head.title ? 'ai' : 'user', ...extra, ...chosen }, list)); } catch { setError(t('noStructure')); }
+    try { finish(createMap({ title: subject.trim() || head.title || t('newMap'), levels: levels.length ? levels : head.levels ?? [], lang: writes, source: texts.length ? 'document' : head.title ? 'ai' : 'user', ...extra, ...times, ...chosen }, list)); } catch { setError(t('noStructure')); }
   };
   const langMissing = other !== undefined && !alone;
   const listed = outline.trim().length > 0 && found > 4;
@@ -94,6 +98,8 @@ export function NewMap({ first }: { first: boolean }) {
             {ready && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-raise px-4 py-3"><span className="flex-1">{t('readyMatch', { name: name(ready.title) })}</span><button type="button" className="key small go" onClick={() => finish(fromLibrary(ready.id, lang, extra))}>{t('useIt')}</button></div>}</div>
           <Field label={t('goal')}><input value={goal} maxLength={500} onChange={(e) => setGoal(e.target.value)} placeholder={t('goalHint')} /></Field>
           <Field label={t('known')}><textarea rows={3} value={known} maxLength={3000} onChange={(e) => setKnown(e.target.value)} placeholder={t('knownHint')} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2"><Field label={t('weeklyAsk')}><input type="number" inputMode="numeric" min={1} max={80} value={weekly} onChange={(e) => setWeekly(e.target.value)} /></Field>
+            <Field label={t('dueAsk')}><input type="date" min={dayKey()} value={due} onChange={(e) => setDue(e.target.value)} /></Field></div>
           <div><p className="mb-2 font-extrabold">{t('levels')}</p><Choice<LevelMode> label={t('levels')} value={mode} onChange={setMode} options={[['auto', t('levelsAuto')], ['general', t('levelsGeneral')], ['cefr', t('levelsCefr')], ['custom', t('levelsCustom')]]} />
             {mode === 'custom' && <input className="mt-3" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={t('levelsCustomHint')} aria-label={t('levelsCustom')} />}</div>
           <div role="group" aria-label={t('mapLangs')}><p className="font-extrabold">{t('mapLangs')}</p>{on && <p className="text-sm text-muted">{t('mapLangsHint')}</p>}
@@ -111,13 +117,14 @@ export function NewMap({ first }: { first: boolean }) {
             <ChatSteps part={part} about={t('chatStep1Hint')} prompt={request} missing={subject.trim() ? langMissing ? t('otherLangBad') : undefined : t('chatNeedSubject')} value={outline} onChange={(v) => { setOutline(v); setError(''); }}
               options={<div className="mb-3"><Choice<Size> label={t('chatSize')} value={size} onChange={setSize} options={[['auto', t('chatAuto')], ['short', t('chatShort')], ['expert', t('chatExpert')]]} /><p className="mt-2 text-sm text-muted">{t(`chat_${size}`)}</p></div>} /></section>
           {found > 0 && !busy && <p role="status" className="flex items-center gap-2 font-extrabold"><Icon name="check" size={20} />{t('foundSkills', { n: numberText(lang, found) })}</p>}
+          {listed && !busy && <MapCheck list={parts.at(-1)!.children} subject={subject.trim() || (head.title ?? '')} goal={goal.trim()} lang={writes} weekly={perWeek} due={until} hours={hours} />}
           {on && texts.length > 0 && <label className="flex items-start gap-3"><input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />{t('consent', { name: service })}</label>}
           {error && <p role="alert" className="text-warn">{error}{listed && ` ${t('listSafe', { n: numberText(lang, found) })}`}</p>}
           <div className="flex flex-wrap items-center gap-3">
             {/* A finished list keeps all its layers as it is, so it comes before asking the AI to draw a new map from it. */}
             {material && <button type={whole ? 'submit' : 'button'} className={`key ${on && !listed ? 'order-1' : 'go'}`} disabled={busy || langMissing} onClick={whole ? undefined : fromTopics}>{t(on ? 'createList' : 'createOutline')}</button>}
             {on && !whole && <button className={`key ${listed ? '' : 'go'}`} disabled={busy || !subject.trim() || needsConsent || langMissing}>{busy ? t('creating') : t(listed ? 'createFresh' : 'createAi')}</button>}
-            {!material && <button type="button" className="key" disabled={busy || !subject.trim() || langMissing} onClick={() => finish(createMap({ title: subject.trim(), levels, lang: writes, source: 'user', ...extra }, []))}>{t('createEmpty')}</button>}
+            {!material && <button type="button" className="key" disabled={busy || !subject.trim() || langMissing} onClick={() => finish(createMap({ title: subject.trim(), levels, lang: writes, source: 'user', ...extra, ...times }, []))}>{t('createEmpty')}</button>}
           </div>
           {busy && <p role="status" className="text-muted">{t('creatingHint')}</p>}
           {on ? <p className="text-sm text-muted">{t('consentNote', { name: service })}</p> : ai && <p className="rounded-2xl bg-raise p-4"><strong>{t('aiOffTitle')}.</strong> {t(door ? 'aiSignIn' : HOSTED ? 'aiHosted' : 'aiOffHint')}{HOSTED && <a className="key small mt-3 flex w-fit" href="#/settings">{t(door ? 'signIn' : 'keyAdd')}</a>}</p>}

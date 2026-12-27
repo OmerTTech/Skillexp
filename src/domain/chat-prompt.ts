@@ -1,8 +1,11 @@
 import type { Proposal } from './tree.ts';
+import type { Flaw } from './quality.ts';
 import type { MapLang } from './types.ts';
 
 const LANGUAGE: Record<string, string> = { az: 'Azerbaijani (Azərbaycan dili, correct literary Azerbaijani, never Turkish words)', en: 'English', tr: 'Turkish' };
 const named = (l: MapLang) => (Object.hasOwn(LANGUAGE, l) ? LANGUAGE[l]! : l);
+
+export const LANGUAGE_NAME = named;
 
 export type Size = 'auto' | 'short' | 'expert';
 /** How far a map goes. No number is ever asked for: a target number makes a model shorten a large subject and pad a small one. */
@@ -56,7 +59,7 @@ A map made by a formula is worthless, and it shows at once. Decide every value f
 - Importance follows the goal, not the level. A hard skill can be core, an easy one optional.
 - Groups have the size they really have: one has 3 skills, another 9. Branches differ just as much.
 - Each skill stands under the parent where an expert would look for it, and only once in the whole map.
-- If the goal names a deadline or hours per week, work out how many hours the learner has. The core skills together fit into that time; everything beyond is recommended or optional.`;
+- If the learner's time or a deadline is given, work out how many hours there are. The core skills together fit into that time; everything beyond is recommended or optional.`;
 
 const WHOLE = `DELIVERY: EVERYTHING AT ONCE
 Use your full power. The whole map comes in this one answer, from the first skill to the last, also when it has 1000, 2000 or more. There is no second message: nobody will ask you to go on.
@@ -72,11 +75,11 @@ Use your full power. The whole map comes in this one answer, from the first skil
  * A request for a chat assistant such as ChatGPT. `parseOutline` and `readHead` understand what comes back.
  * The numbers in "@plan" make the model keep its word: without them it wrote a third of the skills. A large map goes into a file, because only there a model writes for as long as it needs.
  */
-export function chatPrompt(r: { subject: string; goal: string; known: string; levels: string[]; lang: MapLang; size?: Size }): string {
+export function chatPrompt(r: { subject: string; goal: string; known: string; levels: string[]; lang: MapLang; size?: Size; time?: string }): string {
   return `You are a team of three: an experienced teacher of this subject, a practitioner who uses it every day, and a curriculum designer. Together you make the most complete and most useful skill map for one person who studies alone.
 
 THE LEARNER
-Subject: ${r.subject}${r.goal ? `\nGoal: ${r.goal}` : ''}${r.known ? `\nAlready known (include it anyway, they will tick it off): ${r.known}` : ''}
+Subject: ${r.subject}${r.goal ? `\nGoal: ${r.goal}` : ''}${r.known ? `\nAlready known (include it anyway, they will tick it off): ${r.known}` : ''}${r.time ? `\nTime: ${r.time}` : ''}
 Levels, lowest first: ${r.levels.length ? r.levels.map((l, i) => `${i + 1} = ${l}`).join(', ') : 'choose the 3 to 6 levels that experts in this subject really use'}
 If I attach files, build the map from their topics, cover all of them, keep their terminology and leave out administrative information.
 
@@ -160,6 +163,35 @@ ${JUDGE}
 ${FORMAT(EXAMPLE)}
 
 Start at the left edge with the first skill below "${r.node}". Do not write "${r.node}" itself.
+
+${WHOLE}`;
+}
+
+/** The hours a learner has, in the words of a prompt. */
+export const timeText = (weekly: number | undefined, due: string | undefined, hours: number | undefined): string =>
+  [weekly ? `${weekly} hours a week` : '', due ? `until ${due}` : '', hours ? `about ${hours} hours in total` : ''].filter(Boolean).join(', ');
+
+/** Sends a map back to the chat that wrote it, with what a program measured in it. */
+export function repairPrompt(r: { subject: string; goal: string; time: string; lang: MapLang; flaws: Flaw[]; count: number }): string {
+  const say = (f: Flaw): string => f.kind === 'pattern' ? 'Levels and hours were filled in by a pattern: they climb from the first line of a group to the last, or every skill of a level has the same hours. They say nothing about the skills. Decide them again, one by one.'
+    : f.kind === 'order' ? `Only ${f.n} of ${f.all} skills say what must be learned before them. Add "after" wherever one skill builds on another.`
+    : f.kind === 'time' ? `The core skills alone take ${f.a}-${f.b} hours, but there are only ${f.n}. Correct hours that are too high, and mark as core only what the goal cannot do without.`
+    : `${f.n} titles appear more than once: ${f.names.join('; ')}. Keep each where an expert would look for it. If two really mean different things, give them different titles.`;
+  return `The skill map you wrote in this chat was measured by a program. If you do not see the map here, I attach it as a file. It has ${r.count} skills and these faults:
+${r.flaws.map((f, i) => `${i + 1}. ${say(f)}`).join('\n')}
+${r.flaws.length + 1}. A program cannot see this one, so look yourself: which skills stand in a branch where they do not belong? Move them.
+
+Subject: ${r.subject}${r.goal ? `\nGoal: ${r.goal}` : ''}${r.time ? `\nTime: ${r.time}` : ''}
+
+Write the whole map again, repaired. Keep every skill that is right, with its title. Do not make the map smaller to be done sooner, and do not describe what you changed.
+
+${QUALITY(r.lang)}
+
+${JUDGE}
+
+${FORMAT(EXAMPLE)}
+
+Before the first skill write the lines @title, @levels and @plan as in the first map, with corrected numbers.
 
 ${WHOLE}`;
 }

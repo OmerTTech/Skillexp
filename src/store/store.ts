@@ -36,7 +36,7 @@ function readSettings(): Settings {
   } catch { return DEFAULTS; }
 }
 
-export type ToastKind = 'completed' | 'known' | 'whole' | 'redone' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
+export type ToastKind = 'timed' | 'timedShort' | 'interviewed' | 'completed' | 'known' | 'whole' | 'redone' | 'reopened' | 'practiced' | 'reviewed' | 'chest' | 'grown' | 'nothingNew' | 'removed' | 'undone' | 'evidence' | 'saveFailed';
 export interface Toast { id: number; kind: ToastKind; xp?: number; count?: number; undo?: boolean; redo?: boolean }
 export interface Celebration { id: number; mapId: string; nodeId: string; big: boolean }
 
@@ -70,6 +70,10 @@ interface State extends Data {
   practice(mapId: string, nodeId: string): void;
   review(mapId: string, nodeId: string): void;
   record(mapId: string, nodeId: string, patch: Pick<NodeProgress, 'note'> | Pick<NodeProgress, 'selfLevel'>): void;
+  /** Minutes from the study timer. */
+  addTime(mapId: string, nodeId: string, day: string, minutes: number): void;
+  /** Weak skills become due for review, strong ones count as reviewed. */
+  interviewed(mapId: string, weak: string[], strong: string[]): void;
   addEvidence(mapId: string, nodeId: string, e: Omit<Evidence, 'id' | 'at'>): void;
   removeEvidence(mapId: string, nodeId: string, id: string): void;
   openChest(mapId: string, nodeId: string, key: string): void;
@@ -94,6 +98,17 @@ export const useStore = create<State>()((set, get) => {
   const remember = (s: State) => ({ history: [...s.history.slice(1 - HISTORY), data(s)], future: [] });
   const node = (s: State, mapId: string, nodeId: string): NodeProgress => s.progress[mapId]?.[nodeId] ?? emptyProgress();
   const put = (s: State, mapId: string, nodeId: string, p: NodeProgress) => ({ progress: { ...s.progress, [mapId]: { ...s.progress[mapId], [nodeId]: p } } });
+  /** Notes, the own opinion and measured time are not steps in the history, so going back or forth keeps them as they are now. */
+  const keeping = (s: State, to: Data): Data['progress'] => {
+    const out = { ...to.progress };
+    for (const [mapId, nodes] of Object.entries(s.progress)) for (const [id, p] of Object.entries(nodes)) {
+      const old = out[mapId]?.[id];
+      if ((p.note === undefined && p.selfLevel === undefined && !p.time) || old === p || !to.maps[mapId]?.nodes[id]) continue;
+      if (old && old.note === p.note && old.selfLevel === p.selfLevel && old.time === p.time) continue;
+      out[mapId] = { ...out[mapId], [id]: { ...(old ?? emptyProgress()), ...(p.note === undefined ? {} : { note: p.note }), ...(p.selfLevel === undefined ? {} : { selfLevel: p.selfLevel }), ...(p.time ? { time: p.time } : {}) } };
+    }
+    return out;
+  };
   const has = (s: State, mapId: string, nodeId: string) => !!s.maps[mapId]?.nodes[nodeId];
 
   return {
@@ -198,6 +213,18 @@ export const useStore = create<State>()((set, get) => {
       };
     }),
     record: (mapId, nodeId, patch) => set((s) => (has(s, mapId, nodeId) ? put(s, mapId, nodeId, { ...node(s, mapId, nodeId), ...patch }) : s)),
+    addTime: (mapId, nodeId, day, minutes) => set((s) => {
+      if (!has(s, mapId, nodeId)) return s;
+      if (minutes < 1) return { toast: toast('timedShort') };
+      const p = node(s, mapId, nodeId);
+      return { ...put(s, mapId, nodeId, { ...p, time: { ...p.time, [day]: Math.min(1440, (p.time?.[day] ?? 0) + minutes) } }), toast: toast('timed', { count: minutes }) };
+    }),
+    interviewed: (mapId, weak, strong) => set((s) => {
+      const now = Date.now(), own = { ...s.progress[mapId] };
+      for (const id of weak) if (own[id]?.completedAt) own[id] = { ...own[id], weakAt: now };
+      for (const id of strong) if (own[id]?.completedAt) own[id] = { ...own[id], reviews: own[id].reviews + 1, reviewedAt: now };
+      return { ...remember(s), progress: { ...s.progress, [mapId]: own }, toast: toast('interviewed', { count: weak.length, undo: true }) };
+    }),
     addEvidence: (mapId, nodeId, e) => set((s) => {
       if (!has(s, mapId, nodeId)) return s;
       const p = node(s, mapId, nodeId);
@@ -225,22 +252,22 @@ export const useStore = create<State>()((set, get) => {
       const last = s.history.at(-1);
       if (!last) return s;
       const future = [...s.future, { ...data(s), ...(last.whole ? { whole: true as const } : {}) }], told = toast('undone', { redo: true });
-      if (last.whole) return { maps: last.maps, progress: last.progress, chests: last.chests, events: last.events, history: s.history.slice(0, -1), future, toast: told };
+      if (last.whole) return { maps: last.maps, progress: keeping(s, last), chests: last.chests, events: last.events, history: s.history.slice(0, -1), future, toast: told };
       const extra = s.events.slice(last.events.length);
       const xp = extra.reduce((x, e) => x + e.xp, 0);
       const first = extra[0];
       const back = first && (xp || ['complete', 'reopen', 'learn', 'practice', 'review', 'evidence'].includes(first.kind))
         ? [{ ...event(first.kind === 'complete' ? 'reopen' : first.kind === 'reopen' ? 'complete' : first.kind, first.mapId, first.nodeId, -xp), undoes: first.id }] : [];
-      return { maps: last.maps, progress: last.progress, chests: last.chests, events: [...s.events, ...back], history: s.history.slice(0, -1), future, toast: told };
+      return { maps: last.maps, progress: keeping(s, last), chests: last.chests, events: [...s.events, ...back], history: s.history.slice(0, -1), future, toast: told };
     }),
     redo: () => set((s) => {
       const next = s.future.at(-1);
       if (!next) return s;
       const history = [...s.history.slice(1 - HISTORY), { ...data(s), ...(next.whole ? { whole: true as const } : {}) }], future = s.future.slice(0, -1);
-      if (next.whole) return { maps: next.maps, progress: next.progress, chests: next.chests, events: next.events, history, future, toast: toast('redone', { undo: true }) };
+      if (next.whole) return { maps: next.maps, progress: keeping(s, next), chests: next.chests, events: next.events, history, future, toast: toast('redone', { undo: true }) };
       // The step counts again, as a new event: what is written down stays written down.
       const back = s.events.at(-1), first = back?.undoes && s.events.length > next.events.length ? next.events.find((e) => e.id === back.undoes) : undefined;
-      return { maps: next.maps, progress: next.progress, chests: next.chests, events: first ? [...s.events, event(first.kind, first.mapId, first.nodeId, -back!.xp)] : s.events, history, future, toast: toast('redone', { undo: true }) };
+      return { maps: next.maps, progress: keeping(s, next), chests: next.chests, events: first ? [...s.events, event(first.kind, first.mapId, first.nodeId, -back!.xp)] : s.events, history, future, toast: toast('redone', { undo: true }) };
     }),
     exportData: () => toBackup(data(get())),
     importData(raw) {
