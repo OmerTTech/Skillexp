@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { fromLibrary, LIBRARY } from '../data/library.ts';
-import { chatPrompt, morePrompt, type Size } from '../domain/chat-prompt.ts';
+import { chatPrompt, type Size } from '../domain/chat-prompt.ts';
 import { parseOutline, readHead } from '../domain/outline.ts';
 import { createMap, LEVEL_SETS, parseLevels, tx, type Proposal } from '../domain/tree.ts';
 import { ALL_LANGS } from '../domain/languages.ts';
@@ -71,7 +71,7 @@ export function NewMap({ first }: { first: boolean }) {
   const parts = useMemo(() => [...docs.map((d) => ({ title: d.name.replace(/\.[^.]+$/, ''), text: d.text ?? '' })), { title: t('outline'), text: outline }]
     .map((x) => ({ title: x.title, children: read(x.text) })).filter((p) => p.children.length), [docs, outline, t]);
   const found = useMemo(() => parts.reduce((s, p) => s + count(p.children), 0), [parts]);
-  const part = useMemo(() => { const list = parts.at(-1)?.children ?? [], more = outline.trim() ? morePrompt(list, head.plan) : undefined; return more && head.plan ? { n: count(list), all: head.plan.reduce((s, b) => s + b.n, 0), more } : undefined; }, [parts, outline, head]);
+  const part = useMemo(() => { const n = outline.trim() ? count(parts.at(-1)?.children ?? []) : 0; return n && head.plan ? { n, all: head.plan.reduce((s, b) => s + b.n, 0) } : undefined; }, [parts, outline, head]);
   const fromTopics = () => {
     if (!parts.length) { setError(t('noStructure')); return; }
     // Several files stay separate branches; one file is the map itself.

@@ -13,12 +13,13 @@ const SIZE: Record<Size, string> = {
 };
 
 const FORMAT = (after: string) => `OUTPUT FORMAT (a program reads it, so follow it exactly)
-Write everything inside one code block per message. One skill per line. Children stand two spaces deeper than their parent.
-- Title {level; hours; importance; after: Title | Title}
+One skill per line. Children stand two spaces deeper than their parent.
+- #1 Title {level; hours; importance; after: Title | Title}
   > one sentence: what the learner can do once they know this skill
   + a learning goal that can be checked
   ! Practice task: what exactly to do => sign of success | sign of success
 Meaning of the parts:
+- #1: a running number over the whole map, one higher in every skill line, never starting again. It shows you and me how far you are.
 - level: one number, the level where the skill begins, also for main branches. hours: an honest range of self-study hours, such as 2-4. importance: core (practically everyone with this goal needs it), recommended, or optional (specialised).
 - after: only when order matters. Exact titles of skills with the same parent that must be learned first, separated by " | ". Otherwise leave the part out.
 - The ">" line belongs to every skill. The "+" lines (2-4) and the "!" line (1-2) belong to every skill that has no children. They stand directly under their skill, before its children, two spaces deeper than the skill.
@@ -26,17 +27,18 @@ Meaning of the parts:
 Example:
 ${after}`;
 
-const EXAMPLE = `- Main branch {1; 20-40; core}
+const EXAMPLE = `@branch: Group of skills 3 | Another group 1
+- #1 Main branch {1; 20-40; core}
   > One sentence about the branch.
-  - Group of skills {1; 8-14; core}
+  - #2 Group of skills {1; 8-14; core}
     > One sentence about the group.
-    - Skill {1; 2-4; core}
+    - #3 Skill {1; 2-4; core}
       > One sentence about the skill.
       + A goal that can be checked
       ! Task: what to do => first sign | second sign
-    - Next skill {2; 3-5; recommended; after: Skill}
+    - #4 Next skill {2; 3-5; recommended; after: Skill}
       > One sentence about the next skill.
-  - Another group {2; 9-16; optional; after: Group of skills}
+  - #5 Another group {2; 9-16; optional; after: Group of skills}
     > One sentence about the group.`;
 
 const QUALITY = (l: MapLang) => `QUALITY
@@ -47,13 +49,19 @@ const QUALITY = (l: MapLang) => `QUALITY
 - Goals and tasks are specific to this skill: name the real object, tool, piece, formula, text or situation. "Practise more" is not a task. A person working alone must be able to do the task and judge the result by its signs of success.
 - Be correct. If you are not sure that something exists or is still current, leave it out. If you can search the web, check versions, official syllabuses and documentation first.`;
 
-const LONG = (plan: boolean) => `LENGTH
-${plan ? 'If the total in @plan is above 250, write compactly: every skill gets only its own line, without the ">", "+" and "!" lines, so that a message holds 150 to 250 skills. The learner asks for goals and tasks later, skill by skill. With 250 or fewer, every line described above is needed.\n' : ''}Never shorten, summarise or skip branches to save space, and never finish early to be polite. The learner prefers ten long messages to one thin map. ${plan ? 'Each message holds only one or two main branches, but these completely, with all their planned skills. Then' : 'If the answer does not fit into one message,'} stop after a complete line, close the code block and write only: CONTINUE${plan ? ' 48/210 (skills written so far / total of @plan)' : ''}
-When I write "continue", go on in a new code block with the very next line. Repeat the line of the parent skills you are inside of, with the same indentation, so that every block can be read alone. Do not repeat finished skills.${plan ? ' The numbers in @plan are a promise: do not leave a branch before it has its planned skills. DONE is allowed only when the count has reached the total.' : ''} Only when everything is written, write: DONE`;
+const WHOLE = `DELIVERY: EVERYTHING AT ONCE
+Use your full power. The whole map comes in this one answer, from the first skill to the last, also when it has 1000, 2000 or more. There is no second message: nobody will ask you to go on.
+- If you can create files (code tool, canvas, artifact), write a map of more than about 150 skills into one plain text file, skillexp.txt, in exactly the format above. Write it branch by branch, with as many steps as you need, one after another inside this answer, adding to the same file. Think of every line yourself: no loops that invent titles, no numbered placeholders. At the end count the skills of every branch in the file, write what is missing against @plan, and only then give the download link.
+- If you cannot create files, write everything into one code block.
+- Above 250 skills every skill gets only its own line, without the ">", "+" and "!" lines, so that the room goes to skills. With 250 or fewer, all lines described above are needed.
+- Do not stop after a branch, do not ask whether to go on, do not offer the rest for later, do not give a sample, a summary or "the most important part". The numbers in @plan are a promise: every branch is finished only when it has them, the last branches as carefully as the first.
+- Before every main branch write one line with its groups and how many skills each will get. They add up to the number of the branch in @plan:
+@branch: Group A 14 | Group B 22 | Group C 18
+  Then write exactly these groups with these numbers of skills. Check with the running number: the number of the last skill in the file or block is the total of @plan.`;
 
 /**
  * A request for a chat assistant such as ChatGPT. `parseOutline` and `readHead` understand what comes back.
- * The numbers in "@plan" make the model keep its word: without them it wrote a third of the skills.
+ * The numbers in "@plan" make the model keep its word: without them it wrote a third of the skills. A large map goes into a file, because only there a model writes for as long as it needs.
  */
 export function chatPrompt(r: { subject: string; goal: string; known: string; levels: string[]; lang: MapLang; size?: Size }): string {
   return `You are a team of three: an experienced teacher of this subject, a practitioner who uses it every day, and a curriculum designer. Together you make the most complete and most useful skill map for one person who studies alone.
@@ -80,29 +88,12 @@ ${FORMAT(EXAMPLE)}
 Before the first skill write these lines in the code block:
 @title: short name of the map
 @levels: ${r.levels.length ? r.levels.join(' | ') : 'lowest level | next level | highest level'}
-@plan: all main branches of the whole map, also those of later messages, each with the number of skills you will write in it, and the total, such as Branch A 24 | Branch B 18 | total 42. Keep the word "total" in English. The total must match SIZE.
+@plan: all main branches of the whole map, each with the number of skills you will write in it, and the total, such as Branch A 74 | Branch B 118 | total 192. Keep the word "total" in English. The total must match SIZE. Count before you write this line: list for yourself the groups of every branch and the skills of every group, and add them up. Round equal numbers such as 50 | 50 | 50 are a sign that you guessed. For a profession, a total below 500 or fewer than 10 main branches means that whole subjects are missing or hidden under a vague name such as "Frontend" or "Basics": give each of them its own main branch and count again.
 
-${LONG(true)}`;
+${WHOLE}`;
 }
 
 const size = (p: Proposal): number => 1 + (p.children ?? []).reduce((s, c) => s + size(c), 0);
-/**
- * What is still missing of the plan, as the next message to the chat. A plain "continue" is not enough: a model that
- * believes it is done answers "DONE" again and again, but it goes on when it reads which branch is short of what.
- */
-export function morePrompt(list: Proposal[], plan: { title: string; n: number }[] | undefined): string | undefined {
-  if (!list.length || !plan) return undefined;
-  const find = (title: string) => list.find((p) => String(p.title).toLowerCase() === title.toLowerCase());
-  const thin = plan.map((b) => { const p = find(b.title); return { ...b, has: p ? size(p) : 0, names: p?.children?.map((c) => String(c.title)) ?? [] }; }).filter((b) => b.has < b.n * 0.8);
-  if (!thin.length) return undefined;
-  const now = thin.slice(0, 2);
-  return `The map is not finished yet. These main branches still have fewer skills than you planned: ${thin.map((b) => `${b.title} (${b.has} of ${b.n})`).join(', ')}.
-
-Now write what is missing in ${now.map((b) => `"${b.title}": about ${b.n - b.has} more skills`).join(', and in ')}. Divide the skills that are already there into their real parts, and add the ones that are missing. Go deep, no filler.
-${now.filter((b) => b.names.length).map((b) => `Already in "${b.title}": ${b.names.join('; ')}`).join('\n')}
-
-Use exactly the same format, language and quality as before, in one code block. Begin with the line of the main branch. When you add parts to a skill that exists, repeat its line with the same title and put the new parts below it. Every new skill gets the same kinds of lines as the skills before.`;
-}
 
 /** Finds what an existing map still lacks. The answer repeats the lines it hangs new skills on, and `graft` joins them. */
 export function deepenPrompt(r: { map: string; goal: string; levels: string[]; lang: MapLang; outline: string; count: number }): string {
@@ -130,7 +121,7 @@ When you add parts to a skill that exists, write its line and the lines of its p
 Before the first skill write this line in the code block:
 @plan: every main branch with the number of new skills you will write in it, and the total, such as Branch A 24 | Branch B 18 | total 42. Keep the word "total" in English.
 
-${LONG(true)}`;
+${WHOLE}`;
 }
 
 /** The same for one skill of a map that already exists. */
@@ -155,5 +146,5 @@ ${FORMAT(EXAMPLE)}
 
 Start at the left edge with the first skill below "${r.node}". Do not write "${r.node}" itself.
 
-${LONG(false)}`;
+${WHOLE}`;
 }

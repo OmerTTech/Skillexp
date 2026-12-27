@@ -189,6 +189,45 @@ test('finishing a skill with branches asks whether everything below is known too
   expect(errors).toEqual([]);
 });
 
+test('full screen shows only the map, and a second button centres it @phone', async ({ page }, info) => {
+  const errors = await start(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Frontend development', exact: true }).click();
+  await still(page, 'Frontend development');
+  const levels = page.getByRole('group', { name: 'Levels' }), menu = page.getByRole('link', { name: 'My maps' });
+  const middle = async () => { const b = (await page.getByRole('button', { name: /^Frontend development/ }).last().boundingBox())!; return b.x + b.width / 2; };
+  await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+  await expect(levels).toHaveCount(0);
+  // The size of the window itself: a test browser may change it when it goes full screen.
+  const room = () => page.evaluate(() => { const r = document.querySelector('svg[aria-label="Skill map"]')!.getBoundingClientRect(); return [r.x, r.y, Math.round(r.width - innerWidth), Math.round(r.height - innerHeight)].join(); });
+  await expect.poll(room).toBe('0,0,0,0');
+  const view = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  if (process.env.SHOT) { await page.waitForTimeout(700); await page.screenshot({ path: `${process.env.SHOT}/full-${info.project.name}.png` }); }
+  // Dragged away, the centre button brings it back.
+  await page.mouse.move(view.width / 2, view.height * 0.86); await page.mouse.down(); await page.mouse.move(view.width / 2 - 130, view.height * 0.86, { steps: 6 }); await page.mouse.up();
+  const away = await middle();
+  await page.getByRole('button', { name: 'Centre the map' }).click();
+  await expect.poll(async () => Math.abs((await middle()) - away)).toBeGreaterThan(60);
+  // Windows still open on top of it.
+  await page.getByRole('button', { name: /^HTML/ }).first().click();
+  const panel = page.locator('[data-panel]');
+  await expect(panel.getByRole('heading', { name: 'HTML', exact: true })).toBeVisible();
+  await page.keyboard.press('c');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Only HTML/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Leave full screen' }).click();
+  await expect(levels).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+  await page.keyboard.press('t');
+  await expect(levels).toHaveCount(0);
+  await page.keyboard.press('t');
+  await expect(levels).toBeVisible();
+  if (!info.project.use.isMobile) await expect(menu).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('Expert deepens the whole map: new skills hang on the old ones @phone', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: (x: string) => { (window as unknown as { copied: string }).copied = x; return Promise.resolve(); } } }));
   const errors = await start(page);
@@ -382,11 +421,9 @@ test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its b
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/chat-new.png`, fullPage: true });
   await page.getByRole('button', { name: 'Copy the prompt' }).click();
   expect(await copied()).toContain('1000 skills and more');
-  await page.getByLabel('Paste the answer here').fill('```\n@title: Chess\n@levels: Club | Master\n@plan: Openings 9 | Endgames 2 | total 11\n- Openings {1; 5-9; core}\n  > Starts a game with a plan.\n  - Italian Game {1; 2-3; core}\n    > Plays the main line.\n    + Names the ideas behind the first five moves\n    ! Ten games: play it as White => five moves from memory | no lost pawn\n```\nCONTINUE\n```\n- Endgames {2; 6-9; recommended; after: Openings}\n  - Rook endings {2; 3-4; core}\n```\nDONE');
+  await page.getByLabel('Paste the answer here').fill('```\n@title: Chess\n@levels: Club | Master\n@plan: Openings 9 | Endgames 2 | total 11\n- Openings {1; 5-9; core}\n  > Starts a game with a plan.\n  - Italian Game {1; 2-3; core}\n    > Plays the main line.\n    + Names the ideas behind the first five moves\n    ! Ten games: play it as White => five moves from memory | no lost pawn\n```\n```\n- Endgames {2; 6-9; recommended; after: Openings}\n  - Rook endings {2; 3-4; core}\n```\nDONE');
   await expect(page.getByText('4 skills found')).toBeVisible();
-  await expect(page.getByText('4 of the 11 planned skills have arrived.')).toBeVisible();
-  await page.getByRole('button', { name: 'Copy the follow-up prompt' }).click();
-  expect(await copied()).toContain('Openings (2 of 9)');
+  await expect(page.getByText('ChatGPT planned 11 skills and 4 have arrived.')).toBeVisible();
   await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
   await expect(page).toHaveURL(/#\/map/);
   await expect(page.getByRole('button', { name: 'Club' }).first()).toBeVisible();
@@ -406,6 +443,31 @@ test('ChatGPT: a detailed answer keeps goals and tasks, and one skill gets its b
   await box.getByRole('button', { name: 'Add the branches' }).click();
   await expect(box).toHaveCount(0);
   await expect(panel.getByRole('button', { name: /Giuoco Piano/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('ChatGPT gives one large file: all of its 3000 skills are on the map @phone', async ({ page }) => {
+  const errors = await start(page);
+  await page.goto('/#/new');
+  // Without maps the first page shows the same form. A file given while one page makes way for the other would go to the old one.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Choose the file' })).toBeVisible();
+  let n = 0;
+  const lines = ['@title: Everything', '@levels: First | Second | Third', '@plan: all 3000 | total 3000'];
+  for (let a = 0; n < 3000; a++) { lines.push(`- #${++n} Branch ${a} {1; 5-9; core}`); for (let b = 0; b < 8 && n < 3000; b++) { lines.push(`  - #${++n} Group ${a} ${b} {2; 1-2; core}`); for (let c = 0; c < 8 && n < 3000; c++) lines.push(`    - #${++n} Skill ${a} ${b} ${c} {3; 1-2; core}`); } }
+  await page.getByTestId('answer-file').setInputFiles({ name: 'skillexp.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
+  await expect(page.getByText('3,000 skills found')).toBeVisible();
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/file.png`, fullPage: true });
+  const t = Date.now();
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await still(page, 'Everything');
+  const took = Date.now() - t;
+  await expect(page.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^All/ })).toContainText('3,000');
+  const frame = await page.evaluate(() => new Promise<number>((done) => { const at: number[] = []; const step = (x: number) => { at.push(x); if (at.length < 40) requestAnimationFrame(step); else done((at.at(-1)! - at[0]!) / 39); }; requestAnimationFrame(step); }));
+  console.log(`3000 skills: open ${took} ms, ${Math.round(frame)} ms a frame`);
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/map3000.png` });
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^All/ })).toContainText('3,000');
   expect(errors).toEqual([]);
 });
 
@@ -564,6 +626,28 @@ test('accounts: progress follows the person to another device, and never mixes w
   await expect(page.getByText('Everything is saved in your account')).toBeVisible();
   await page.goto(`${site}/#/maps`);
   await expect(page.getByText('Guitar').first()).toBeVisible();
+  await second.context().close();
+  expect(errors).toEqual([]);
+});
+
+test('accounts: a map larger than a row of the database reaches the other device whole', async ({ page, browser }, info) => {
+  test.setTimeout(60_000);
+  const me = `large-${info.project.name}-${Date.now()}`, errors = await start(page, site);
+  await signIn(page, me);
+  await page.goto(`${site}/#/new`);
+  const lines = ['@title: Everything', '@levels: First | Second']; let n = 0;
+  for (let a = 0; a < 75; a++) { lines.push(`- #${++n} Branch ${a} {1; 5-9; core}`); for (let b = 0; b < 79; b++) lines.push(`  - #${++n} Skill ${a} ${b} {2; 1-2; core}`, `    > ${'What a person can do once this is known. '.repeat(5)}`, `    + ${'A goal that can be checked by oneself. '.repeat(4)}`); }
+  await page.getByTestId('answer-file').setInputFiles({ name: 'skillexp.txt', mimeType: 'text/plain', buffer: Buffer.from(lines.join('\n')) });
+  await page.getByRole('button', { name: 'Create from the list', exact: true }).click();
+  await expect(page).toHaveURL(/#\/map/);
+  await page.goto(`${site}/#/settings`);
+  await expect(page.getByText('Everything is saved in your account')).toBeVisible({ timeout: 20_000 });
+  const second = await (await browser.newContext(info.project.use)).newPage();
+  await start(second, site);
+  await signIn(second, me);
+  await second.goto(`${site}/#/maps`);
+  await second.getByText('Everything', { exact: true }).first().click();
+  await expect(second.getByRole('group', { name: 'Levels' }).getByRole('button', { name: /^All/ })).toContainText('6,000');
   await second.context().close();
   expect(errors).toEqual([]);
 });

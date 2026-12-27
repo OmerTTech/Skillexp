@@ -1,3 +1,4 @@
+import { squeeze, unsqueeze } from '../lib/share.ts';
 import type { AuthClient as Client, Session } from '@supabase/auth-js';
 import { create } from 'zustand';
 import { load, saveMany } from '../store/db.ts';
@@ -63,9 +64,11 @@ const cloudOf = (token: string): Cloud => ({
   async get(keys) {
     const out: Row[] = [];
     for (let i = 0; i < keys.length; i += 30) out.push(...(await (await rest(token, `saves?select=key,rev,data&key=in.(${encodeURIComponent(keys.slice(i, i + 30).map(quoted).join(','))})`)).json() as Row[]));
-    return out;
+    return Promise.all(out.map(async (r) => { const z = (r.data as { z?: unknown } | null)?.z; return typeof z === 'string' ? { ...r, data: await unsqueeze(z) } : r; }));
   },
-  async put({ key, rev, data }) {
+  async put({ key, rev, data: plain }) {
+    // One row holds 2 MB at most, which a map of several thousand skills goes over.
+    const data = plain && JSON.stringify(plain).length > 900_000 ? { z: await squeeze(plain) } : plain;
     if (rev === 1) return (await rest(token, 'saves', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ key, rev, data }) })).status !== 409;
     const res = await rest(token, `saves?select=key&key=eq.${encodeURIComponent(key)}&rev=eq.${rev - 1}`, { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ rev, data }) });
     return res.status !== 409 && (await res.json() as unknown[]).length === 1;
@@ -117,7 +120,9 @@ export async function syncNow(): Promise<boolean> {
   clearTimeout(again); again = undefined;
   if (!leader || useAccount.getState().state !== 'in') return false;
   set({ sync: 'busy' });
-  try { const ok = await alone(round); set({ sync: ok ? 'done' : 'waiting' }); if (ok) afterSync.forEach((f) => f()); return ok; }
+  try { const ok = await alone(round); 
+    // Something changed while this was running: it goes with the next round, so not everything is saved yet.
+    set({ sync: ok && !again ? 'done' : 'waiting' }); if (ok) afterSync.forEach((f) => f()); return ok; }
   catch (e) { console.warn('[sync]', (e as Error).message); set({ sync: navigator.onLine ? 'failed' : 'offline' }); return false; }
 }
 
@@ -138,7 +143,9 @@ export async function startAccounts() {
     const now = read();
     if (now.maps === seen.maps && now.progress === seen.progress && now.events === seen.events && now.chests === seen.chests && now.profile === seen.profile) return;
     seen = now;
-    if (useAccount.getState().state === 'in') { clearTimeout(again); again = setTimeout(() => void syncNow(), 2500); }
+    if (useAccount.getState().state !== 'in') return;
+    clearTimeout(again); again = setTimeout(() => void syncNow(), 2500);
+    if (useAccount.getState().sync === 'done') set({ sync: 'waiting' });
   });
   addEventListener('online', () => void syncNow());
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void syncNow(); });

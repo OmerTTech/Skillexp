@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { chatPrompt, morePrompt } from '../src/domain/chat-prompt.ts';
+import { chatPrompt } from '../src/domain/chat-prompt.ts';
 import { describe, expect, it } from 'vitest';
 import { fromLibrary, LIBRARY } from '../src/data/library.ts';
 import { htmlElements } from '../src/data/html-elements.ts';
@@ -349,9 +349,17 @@ describe('answers from a chat assistant', () => {
     const { plan } = readHead('@plan: A 20 | B 2 | total 22');
     expect(plan).toEqual([{ title: 'A', n: 20 }, { title: 'B', n: 2 }]);
     expect(readHead('@plan: A 20 | B 30 | ümumi 50').plan).toHaveLength(2);
-    expect(morePrompt(list, plan)).toContain('A (3 of 20), B (1 of 2)');
-    expect(morePrompt(list, [{ title: 'A', n: 3 }])).toBeUndefined();
-    expect(morePrompt(list, undefined)).toBeUndefined();
+  });
+  it('asks for everything in one answer', () => {
+    for (const size of ['auto', 'short', 'expert'] as const) expect(chatPrompt({ subject: 'X', goal: '', known: '', levels: [], lang: 'en', size })).not.toMatch(/continue|DONE/i);
+  });
+  it('has no upper limit: every one of 12,000 numbered skills arrives', () => {
+    const lines: string[] = []; let n = 0;
+    for (let a = 0; a < 60; a++) { lines.push(`- #${++n} Branch ${a} {1; 5-9; core}`); for (let b = 0; b < 199; b++) lines.push(`  - #${++n} Skill ${a} ${b} {2; 1-2; core${b ? `; after: Skill ${a} ${b - 1}` : ''}}`); }
+    const map = createMap({ title: 'x', levels: [], lang: 'en', source: 'ai' }, parseOutline(['@plan: many 12000', '@branch: a 1 | b 2', ...lines].join('\n')));
+    expect(Object.keys(map.nodes)).toHaveLength(12_001);
+    expect(Object.values(map.nodes).filter((x) => x.prereqs.length)).toHaveLength(60 * 198);
+    expect(Object.values(map.nodes).some((x) => String(x.title).includes('#'))).toBe(false);
   });
   it('reads a very large answer quickly', () => {
     const text = Array.from({ length: 20 }, (_, a) => [`- B${a} {1; 5-9; core}`, ...Array.from({ length: 40 }, (_, b) => `  - S${a}.${b}x {2; 1-2; core${b ? `; after: S${a}.${b - 1}x` : ''}}\n    > Text.\n    + Goal`)].join('\n')).join('\n'), t = performance.now();

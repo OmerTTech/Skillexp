@@ -13,7 +13,7 @@ export const mapFile = (map: SkillMap): string => toBackup({ maps: { [map.id]: b
 /** Reads a map somebody sent. It is checked like a backup: parents exist, nothing loops. */
 export function readMap(raw: string): SkillMap | undefined {
   const maps = Object.values(fromBackup(raw)?.maps ?? {});
-  return maps.length === 1 && Object.keys(maps[0]!.nodes).length <= 5000 ? maps[0] : undefined;
+  return maps.length === 1 && Object.keys(maps[0]!.nodes).length <= 50_000 ? maps[0] : undefined;
 }
 
 const pack = async (bytes: Uint8Array, stream: { readable: ReadableStream; writable: WritableStream }, limit = Infinity) => {
@@ -25,6 +25,9 @@ const pack = async (bytes: Uint8Array, stream: { readable: ReadableStream; writa
   for (const p of out) { all.set(p, at); at += p.length; }
   return all;
 };
+/** A very large map takes a tenth of the room this way. */
+export const squeeze = async (value: unknown): Promise<string> => to64(await pack(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream('deflate-raw')));
+export const unsqueeze = async (code: string): Promise<unknown> => JSON.parse(new TextDecoder().decode(await pack(from64(code), new DecompressionStream('deflate-raw'), 100_000_000)));
 const to64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const from64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -46,8 +49,8 @@ export async function mapLink(map: SkillMap, base: string): Promise<string> {
 /** Links come from anybody. The rows are turned into a normal map and then checked like a file. */
 export async function readLink(code: string): Promise<SkillMap | undefined> {
   try {
-    const [v, title, lang, domain, levels, source, rows] = JSON.parse(new TextDecoder().decode(await pack(from64(code), new DecompressionStream('deflate-raw'), 3_000_000))) as [number, Text, SkillMap['lang'], SkillMap['domain'], Text[], SkillMap['source'], Row[]];
-    if (v !== 1 || !Array.isArray(rows) || rows.length > 5000) return undefined;
+    const [v, title, lang, domain, levels, source, rows] = JSON.parse(new TextDecoder().decode(await pack(from64(code), new DecompressionStream('deflate-raw'), 30_000_000))) as [number, Text, SkillMap['lang'], SkillMap['domain'], Text[], SkillMap['source'], Row[]];
+    if (v !== 1 || !Array.isArray(rows) || rows.length > 50_000) return undefined;
     const nodes: SkillMap['nodes'] = {};
     rows.forEach(([parent, name, tier, level, lo, hi, after, leaf, summary], i) => {
       nodes[`n${i}`] = { id: `n${i}`, parentId: i ? `n${parent}` : null, title: name, tier: TIERS[tier] ?? 'recommended', level, hours: [lo, hi], prereqs: after.map((a) => `n${a}`), order: i, source, ...(leaf ? { leaf: true } : {}), ...(summary ? { summary } : {}) };

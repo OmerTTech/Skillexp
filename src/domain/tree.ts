@@ -108,7 +108,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
  * siblings and ancestors are dropped, levels and hours are clamped, and prerequisites that
  * would close a loop are ignored. Existing nodes are never changed or removed.
  */
-export function graft(map: SkillMap, parentId: string, proposals: Proposal[], source: Source, maxChildren = 40): GraftResult {
+export function graft(map: SkillMap, parentId: string, proposals: Proposal[], source: Source): GraftResult {
   const parent = map.nodes[parentId];
   if (!parent) return { map, added: [], skipped: [] };
   const nodes = { ...map.nodes };
@@ -130,7 +130,6 @@ export function graft(map: SkillMap, parentId: string, proposals: Proposal[], so
       // The skill is there already: it stays as it is, and what is new below it still gets its place.
       if (twin && p.children?.length) { insert(twin, p.children, new Set([...taken, ...names(map.nodes[twin]!.title)]), childrenOf(map, twin)); continue; }
       if (keys.some((k) => siblings.has(k) || taken.has(k))) { skipped.push({ title: label, reason: 'duplicate' }); continue; }
-      if (base.length + created.length >= maxChildren) { skipped.push({ title: label, reason: 'limit' }); continue; }
       const id = newId();
       const lo = clamp(Math.round((p.hours?.[0] ?? 1) * 2) / 2, 0.5, 400);
       const hi = clamp(Math.round((p.hours?.[1] ?? lo * 2) * 2) / 2, lo, 800);
@@ -147,13 +146,13 @@ export function graft(map: SkillMap, parentId: string, proposals: Proposal[], so
       created.push({ id, p });
       added.push(id);
     }
-    work = { ...map, nodes: { ...nodes } };
+    if (created.some(({ p }) => p.after?.length)) work = { ...map, nodes: { ...nodes } };
     for (const { id, p } of created) {
       for (const ref of p.after ?? []) {
         const target = siblings.get(normalize(ref) || ref.trim());
         if (!target || createsCycle(work, id, target)) continue;
-        nodes[id] = { ...nodes[id]!, prereqs: [...new Set([...nodes[id]!.prereqs, target])] };
-        work = { ...map, nodes: { ...nodes } };
+        // Only the order changes here, not who belongs to whom, so the copy and its index of children stay valid.
+        work.nodes[id] = nodes[id] = { ...nodes[id]!, prereqs: [...new Set([...nodes[id]!.prereqs, target])] };
       }
     }
     for (const { id, p } of created) {

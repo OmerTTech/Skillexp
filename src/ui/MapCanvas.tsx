@@ -11,7 +11,7 @@ interface Props {
   map: SkillMap; ev: MapEval; focusId: string; selectedId: string; pattern: Pattern; maxLevel: number; lang: Lang;
   hintId?: string | undefined; hintText: string; growing: boolean; label: string;
   /** Part of the canvas covered by the skill panel: pixels from the right and from the bottom. */
-  covered: { r: number; b: number }; statusName: (s: Status) => string;
+  covered: { r: number; b: number }; /** Full screen: nothing but the map, so it may use the room of the rows above it. */ alone: boolean; statusName: (s: Status) => string;
   onSelect(id: string): void; onFocus(id: string): void; onUp(): void; ref: Ref<CanvasHandle>;
 }
 interface View { k: number; x: number; y: number }
@@ -44,6 +44,8 @@ export function MapCanvas(p: Props) {
   const view = useRef<View>({ k: 1, x: 0, y: 0 }), pos = useRef(new Map<string, Pos>()), size = useRef({ w: 0, h: 0 });
   const cover = useRef(p.covered), resting = useRef<View | undefined>(undefined);
   cover.current = p.covered;
+  const alone = useRef(p.alone);
+  alone.current = p.alone;
   const anim = useRef(0), fitK = useRef(1), fold = useRef(0), refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [shown, setShown] = useState<Shown[]>([]);
 
@@ -158,7 +160,7 @@ export function MapCanvas(p: Props) {
   const fitted = useCallback((l: Layout): View => {
     // A phone cannot show two rings legibly: it frames the main branches, and the rest is one drag away.
     const phone = size.current.w < 640, w = size.current.w - cover.current.r, h = size.current.h;
-    const px = phone ? 52 : current.current.pattern === 'tree' ? 130 : 124, top = phone ? 124 : 168, bottom = phone ? 80 : 104, pad = current.current.pattern === 'hive' ? 40 : 0;
+    const px = phone ? 52 : current.current.pattern === 'tree' ? 130 : 124, top = alone.current ? 70 : phone ? 124 : 168, bottom = alone.current ? 70 : phone ? 80 : 104, pad = current.current.pattern === 'hive' ? 40 : 0;
     // A skill with two or three branches does not have to fill the screen: bubbles keep about the size they had before.
     const scale = (b: ReturnType<typeof bounds>) => Math.min(phone ? 0.8 : 0.85, Math.max(0.05, Math.min((w - px * 2) / (b.x1 - b.x0 + pad * 2 || 1), (h - top - bottom) / (b.y1 - b.y0 + pad * 2 || 1))));
     let b = bounds(l, phone ? 1 : 2), k = scale(b);
@@ -409,7 +411,7 @@ export function MapCanvas(p: Props) {
           <g ref={fx} pointerEvents="none" />
         </g>
       </svg>
-      {lay.size > 3 && <svg className="pointer-events-none absolute bottom-4 left-4 hidden h-24 w-36 rounded-xl bg-raise/90 p-1.5 lg:block" viewBox={`${box.x0 - 60} ${box.y0 - 60} ${box.x1 - box.x0 + 120} ${box.y1 - box.y0 + 120}`} aria-hidden>
+      {lay.size > 3 && !p.alone && <svg className="pointer-events-none absolute bottom-4 left-4 hidden h-24 w-36 rounded-xl bg-raise/90 p-1.5 lg:block" viewBox={`${box.x0 - 60} ${box.y0 - 60} ${box.x1 - box.x0 + 120} ${box.y1 - box.y0 + 120}`} aria-hidden>
         {[...lay].filter(([, q]) => q.depth < 3).map(([id, q]) => <circle key={id} data-hue={q.hue < 0 ? -1 : q.hue % 8} cx={q.x} cy={q.y} r={44 * q.s} fill="var(--hue)" opacity={ev.nodes.get(id)!.status === 'locked' ? 0.4 : 1} />)}
         <rect ref={mini} fill="none" stroke="var(--ink)" strokeWidth={9} rx={14} />
       </svg>}

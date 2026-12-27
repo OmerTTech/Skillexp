@@ -57,7 +57,7 @@ export function parseOutline(text: string): Proposal[] {
     const indent = Math.floor((raw.match(/^[ \t]*/)![0].replace(/\t/g, '  ').length) / 2);
     const full = raw.trim(), mark = full.match(MARK);
     if (mark) {
-      const title = clean(full.slice(0, mark.index).replace(BULLET, '').replace(NUMBERED, '').replace(/\*\*/g, '')), a = decimal(mark[2]), b = decimal(mark[3] ?? mark[2]);
+      const title = clean(full.slice(0, mark.index).replace(BULLET, '').replace(/^#\d+[.):]?\s+/, '').replace(NUMBERED, '').replace(/\*\*/g, '')), a = decimal(mark[2]), b = decimal(mark[3] ?? mark[2]);
       if (title && title.length <= 160) items.push({ depth: indent, title, level: Math.max(0, levelOf(mark[1]!)), ...(b > 0 ? { hours: [Math.min(a, b), Math.max(a, b)] } : {}), ...extras(mark[4] ?? '') });
       marked = true;
       continue;
@@ -98,7 +98,7 @@ export function parseOutline(text: string): Proposal[] {
 
   const root: Proposal = { title: '', children: [] };
   const stack: { depth: number; node: Proposal }[] = [{ depth: -1, node: root }];
-  for (const item of items.slice(0, 3000)) {
+  for (const item of items) {
     // "Arrays, linked lists; stacks" after a week heading names several topics.
     const parts = (item.level === undefined ? item.title.split(/\s*[;•]\s*/) : [item.title]).map(clean).filter(Boolean);
     // A title can be a single letter, such as C, R or π.

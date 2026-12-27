@@ -18,7 +18,7 @@ export async function watchUpdates() {
   const sw = navigator.serviceWorker, first = !sw.controller;
   // Coming back from GitHub or Google the page is busy signing in.
   let busy = new URLSearchParams(location.search).has('code');
-  for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { busy = true; }, { once: true, capture: true });
+  for (const e of ['pointerdown', 'keydown', 'drop']) addEventListener(e, () => { busy = true; }, { once: true, capture: true });
   const offer = (next: ServiceWorker) => { useUpdate.setState({ next }); if (busy) useUpdate.setState({ ready: true }); else void updateNow().catch(() => useUpdate.setState({ ready: true })); };
   // Another tab may have started the new version; this one keeps what is on the screen until its owner agrees.
   sw.addEventListener('controllerchange', () => { if (asked) location.reload(); else if (!first) useUpdate.setState({ ready: true }); });
