@@ -36,7 +36,7 @@ Google Cloud gerekmez. İkisini birden de açabilirsin.
 Supabase'de **Authentication > URL Configuration**:
 
 - **Site URL**: `https://skillexp.netlify.app/`
-- **Redirect URLs**: `https://skillexp.netlify.app/`, `https://omerttech.github.io/skillexp/` ve `http://localhost:4870/`. Sondaki `/` dahil tam aynı olmalı.
+- **Redirect URLs**: `https://skillexp.netlify.app/` ve `http://localhost:4870/`. Sondaki `/` dahil tam aynı olmalı.
 
 ## 4. E-posta ve şifre ile giriş
 
@@ -72,7 +72,7 @@ Kendi posta hesabını bağlayınca başlangıç sınırı saatte 30 e-postadır
 
 Sıra önemlidir: site anahtarı yayına çıkmadan Supabase'deki ayarı açarsan e-postayla giriş durur.
 
-1. https://dash.cloudflare.com/?to=/:account/turnstile sayfasında **Add widget** de. Ad `Skillexp`, **Hostname management** listesine `omerttech.github.io`, Netlify adresin ve `localhost` (başında `https://` olmadan), **Widget mode** `Managed`. **Create** de.
+1. https://dash.cloudflare.com/?to=/:account/turnstile sayfasında **Add widget** de. Ad `Skillexp`, **Hostname management** listesine `skillexp.netlify.app` ve `localhost` (başında `https://` olmadan), **Widget mode** `Managed`. **Create** de.
 2. **Site key** değerini `.env` dosyasında `VITE_TURNSTILE_KEY=` satırına ve Netlify'da aynı adlı değişkene yaz. Bu değer herkese açıktır, Netlify'da gizli olarak işaretleme.
 3. Siteyi yeniden yayınla ve giriş penceresinde bir şey yazınca kontrolün göründüğüne bak.
 4. https://supabase.com/dashboard/project/_/auth/protection sayfasında **Enable CAPTCHA protection** seçeneğini aç, **Turnstile** seç, **Secret key** değerini yapıştır, **Save** de. Secret key başka hiçbir yere yazılmaz.
